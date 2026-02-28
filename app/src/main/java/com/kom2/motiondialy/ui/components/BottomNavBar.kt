@@ -13,17 +13,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavController
 import com.kom2.motiondialy.navigation.Routes
+import com.kom2.motiondialy.util.toAppLanguage
 import com.kom2.motiondialy.util.DateUtils
 
 @Composable
 fun BottomNavBar(
     navController: NavController,
-    currentRoute: String?
+    currentRoute: String?,
+    languageCode: String
 ) {
+    val lang = languageCode.toAppLanguage()
     val items = listOf(
-        NavItem("calendar", Routes.CALENDAR, Icons.Default.CalendarMonth),
-        NavItem("chat", Routes.chat(DateUtils.todayAsInt()), Icons.Default.Chat),
-        NavItem("settings", Routes.SETTINGS, Icons.Default.Settings)
+        NavItem(
+            label = if (lang == com.kom2.motiondialy.util.AppLanguage.JA) "カレンダー" else "Calendar",
+            route = Routes.CALENDAR,
+            icon = Icons.Default.CalendarMonth
+        ),
+        NavItem(
+            label = if (lang == com.kom2.motiondialy.util.AppLanguage.JA) "チャット" else "Chat",
+            route = Routes.chat(DateUtils.todayAsInt()),
+            icon = Icons.Default.Chat
+        ),
+        NavItem(
+            label = if (lang == com.kom2.motiondialy.util.AppLanguage.JA) "設定" else "Settings",
+            route = Routes.SETTINGS,
+            icon = Icons.Default.Settings
+        )
     )
     val isSelected: (String) -> Boolean = { route ->
         when {

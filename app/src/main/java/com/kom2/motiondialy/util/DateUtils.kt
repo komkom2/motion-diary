@@ -44,10 +44,9 @@ object DateUtils {
     }
 
     /** Get several months for vertical calendar (e.g. past 12 months + future 2) */
-    fun monthsForCalendar(monthsBack: Int = 12, monthsAhead: Int = 2): List<YearMonth> {
-        val today = YearMonth.now()
-        return (monthsBack downTo 0).map { today.minusMonths(it.toLong()) } +
-                (1..monthsAhead).map { today.plusMonths(it.toLong()) }
+    fun monthsFromInstall(installYearMonthInt: Int, monthsAhead: Int = 12): List<YearMonth> {
+        val start = yearMonthIntToYearMonth(installYearMonthInt) ?: YearMonth.now()
+        return (0..monthsAhead).map { start.plusMonths(it.toLong()) }
     }
 
     /** Calendar row: 7 cells per row. Null = empty cell (padding). Int = date YYYYMMDD. */
@@ -59,4 +58,18 @@ object DateUtils {
     }
 
     fun isToday(dateInt: Int): Boolean = dateInt == todayAsInt()
+
+    fun YearMonth.toInt(): Int = (year * 100) + monthValue
+
+    fun yearMonthIntToYearMonth(value: Int): YearMonth? {
+        val year = value / 100
+        val month = value % 100
+        if (year !in 1900..3000) return null
+        if (month !in 1..12) return null
+        return try {
+            YearMonth.of(year, month)
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,11 +42,19 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
+import com.kom2.motiondialy.util.AppLanguage
 import com.kom2.motiondialy.util.DateUtils
+import com.kom2.motiondialy.util.toAppLanguage
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-private val monthTitleFormatter = DateTimeFormatter.ofPattern("yyyy年M月")
+private fun monthTitleFormatterFor(language: AppLanguage): DateTimeFormatter {
+    return when (language) {
+        AppLanguage.EN -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+        AppLanguage.JA -> DateTimeFormatter.ofPattern("yyyy年M月", Locale.JAPAN)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,11 +62,15 @@ fun CalendarScreen(
     onDateClick: (date: Int) -> Unit,
     onSearchClick: () -> Unit,
     app: MotionDialyApplication,
+    languageCode: String,
     viewModel: CalendarViewModel = viewModel(factory = CalendarViewModelFactory(app))
 ) {
     val emotions by viewModel.emotions.collectAsState()
     val mainColorInt by viewModel.mainColor.collectAsState()
     val mainColor = mainColorInt?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+    val installYearMonthInt by viewModel.installYearMonth.collectAsState()
+    val language = languageCode.toAppLanguage()
+    val monthFormatter = remember(language) { monthTitleFormatterFor(language) }
 
     var showColorSheet by remember { mutableStateOf(false) }
     var selectedDateForColor by remember { mutableIntStateOf(0) }
@@ -70,13 +84,14 @@ fun CalendarScreen(
                 Icon(Icons.Default.Search, contentDescription = "Search")
             }
             Text(
-                "Calendar",
+                if (language == AppLanguage.JA) "カレンダー" else "Calendar",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        val months = remember { DateUtils.monthsForCalendar(12, 2) }
+        val startYmInt = installYearMonthInt ?: DateUtils.run { YearMonth.now().toInt() }
+        val months = remember(startYmInt) { DateUtils.monthsFromInstall(startYmInt, monthsAhead = 12) }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -85,6 +100,7 @@ fun CalendarScreen(
                 item(key = yearMonth.toString()) {
                     MonthSection(
                         yearMonth = yearMonth,
+                        monthFormatter = monthFormatter,
                         emotions = emotions,
                         mainColor = mainColor,
                         onDateClick = onDateClick,
@@ -118,6 +134,7 @@ fun CalendarScreen(
 @Composable
 private fun MonthSection(
     yearMonth: YearMonth,
+    monthFormatter: DateTimeFormatter,
     emotions: Map<Int, Int>,
     mainColor: Color,
     onDateClick: (Int) -> Unit,
@@ -125,20 +142,24 @@ private fun MonthSection(
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         Text(
-            text = yearMonth.format(monthTitleFormatter),
+            text = yearMonth.atDay(1).format(monthFormatter),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         val cells = remember(yearMonth) { DateUtils.calendarCellsForMonth(yearMonth) }
-        val rows = remember(cells) { cells.chunked(7) }
+        val rows = remember(cells) {
+            cells.chunked(7).map { row ->
+                if (row.size == 7) row else row + List(7 - row.size) { null }
+            }
+        }
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             rows.forEach { rowCells ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     rowCells.forEach { cell ->
                         DayCell(
@@ -164,38 +185,42 @@ private fun DayCell(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    if (dateInt == null) {
-        Box(Modifier.size(40.dp))
-        return
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val bgColor = if (dateInt == null) Color.Transparent else (emotionColorInt?.let { Color(it) } ?: DefaultDayEmotionColor)
+    val dayOfMonth = dateInt?.toLocalDate()?.dayOfMonth
+    val isToday = dateInt?.let { DateUtils.isToday(it) } == true
+
+    val clickableModifier = if (dateInt != null) {
+        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    } else {
+        Modifier
     }
-    val dayOfMonth = dateInt.toLocalDate()?.dayOfMonth ?: 0
-    val bgColor = emotionColorInt?.let { Color(it) } ?: DefaultDayEmotionColor
-    val isToday = DateUtils.isToday(dateInt)
 
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
+            .weight(1f)
+            .aspectRatio(1f)
             .background(bgColor)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            ),
-        contentAlignment = Alignment.Center
+            .border(width = 0.5.dp, color = borderColor)
+            .then(clickableModifier)
+            .padding(4.dp)
     ) {
-        if (isToday) {
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(mainColor)
+        if (dayOfMonth != null) {
+            if (isToday) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.5f))
+                        .align(Alignment.TopStart)
+                )
+            }
+            Text(
+                text = dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp)
             )
         }
-        Text(
-            text = dayOfMonth.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(4.dp)
-        )
     }
 }
 

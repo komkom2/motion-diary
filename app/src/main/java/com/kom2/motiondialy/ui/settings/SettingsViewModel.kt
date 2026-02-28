@@ -16,7 +16,7 @@ class SettingsViewModel(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
-    val backgroundColor: StateFlow<Int?> = settingsRepository.backgroundColor.stateIn(
+    val backgroundMode: StateFlow<Int?> = settingsRepository.backgroundMode.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         null
@@ -26,16 +26,27 @@ class SettingsViewModel(
         SharingStarted.WhileSubscribed(5000),
         null
     )
+    val language: StateFlow<String?> = settingsRepository.language.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        null
+    )
 
-    fun setBackgroundColor(value: Int) {
+    fun setBackgroundMode(value: Int) {
         viewModelScope.launch {
-            settingsRepository.setBackgroundColor(value)
+            settingsRepository.setBackgroundMode(value)
         }
     }
 
     fun setMainColor(value: Int) {
         viewModelScope.launch {
             settingsRepository.setMainColor(value)
+        }
+    }
+
+    fun setLanguage(value: String) {
+        viewModelScope.launch {
+            settingsRepository.setLanguage(value)
         }
     }
 }
@@ -45,8 +56,7 @@ class SettingsViewModelFactory(
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        val context = app.applicationContext
-        val repo = SettingsRepository(com.kom2.motiondialy.data.datastore.SettingsDataStore(context))
+        val repo = SettingsRepository(app.settingsDataStore)
         return SettingsViewModel(repo) as T
     }
 }

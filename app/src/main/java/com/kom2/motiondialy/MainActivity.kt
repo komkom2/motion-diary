@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +22,7 @@ import com.kom2.motiondialy.navigation.MotionDialyNavGraph
 import com.kom2.motiondialy.navigation.Routes
 import com.kom2.motiondialy.ui.components.BottomNavBar
 import com.kom2.motiondialy.ui.search.SearchModal
-import com.kom2.motiondialy.ui.theme.MotionDialyThemeWithDataStore
+import com.kom2.motiondialy.ui.theme.MotionDialyThemeWithSettings
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,7 +30,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as MotionDialyApplication
         setContent {
-            MotionDialyThemeWithDataStore {
+            val languageCode by app.settingsDataStore.language.collectAsState(initial = "ja")
+            MotionDialyThemeWithSettings(settingsDataStore = app.settingsDataStore) {
                 val navController = rememberNavController()
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route
@@ -46,7 +48,8 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         BottomNavBar(
                             navController = navController,
-                            currentRoute = currentRoute
+                            currentRoute = currentRoute,
+                            languageCode = languageCode
                         )
                     }
                 ) { innerPadding ->
@@ -55,7 +58,8 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             app = app,
                             modifier = Modifier.fillMaxSize(),
-                            onSearchClick = { showSearch = true }
+                            onSearchClick = { showSearch = true },
+                            languageCode = languageCode
                         )
                         if (showSearch) {
                             SearchModal(

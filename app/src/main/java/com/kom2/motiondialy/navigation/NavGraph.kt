@@ -28,7 +28,8 @@ fun MotionDialyNavGraph(
     navController: NavHostController = rememberNavController(),
     app: com.kom2.motiondialy.MotionDialyApplication,
     modifier: Modifier = Modifier,
-    onSearchClick: () -> Unit = {}
+    onSearchClick: () -> Unit = {},
+    languageCode: String = "ja"
 ) {
     Box(modifier) {
         NavHost(
@@ -39,7 +40,8 @@ fun MotionDialyNavGraph(
             CalendarScreen(
                 onDateClick = { date -> navController.navigate(Routes.chat(date)) },
                 onSearchClick = onSearchClick,
-                app = app
+                app = app,
+                languageCode = languageCode
             )
         }
         composable(
@@ -53,20 +55,23 @@ fun MotionDialyNavGraph(
                 onNavigateBack = { navController.popBackStack() },
                 onSearchClick = onSearchClick,
                 app = app,
-                backStackEntry = backStackEntry
+                backStackEntry = backStackEntry,
+                languageCode = languageCode
             )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onColorChangeClick = { navController.navigate(Routes.COLOR_CHANGE) },
                 onNavigateBack = { navController.popBackStack() },
-                app = app
+                app = app,
+                languageCode = languageCode
             )
         }
         composable(Routes.COLOR_CHANGE) {
             ColorChangeScreen(
                 onNavigateBack = { navController.popBackStack() },
-                app = app
+                app = app,
+                languageCode = languageCode
             )
         }
     }

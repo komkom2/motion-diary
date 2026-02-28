@@ -30,6 +30,18 @@ class CalendarViewModel(
         null
     )
 
+    val installYearMonth: StateFlow<Int?> = settingsRepository.installYearMonth.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        null
+    )
+
+    val language: StateFlow<String?> = settingsRepository.language.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        null
+    )
+
     init {
         viewModelScope.launch {
             diaryRepository.getAllEmotions().collect { list ->
@@ -55,7 +67,7 @@ class CalendarViewModelFactory(
             app.database.diaryMessageDao(),
             app.database.dayEmotionDao()
         )
-        val settingsRepo = SettingsRepository(com.kom2.motiondialy.data.datastore.SettingsDataStore(context))
+        val settingsRepo = SettingsRepository(app.settingsDataStore)
         return CalendarViewModel(diaryRepo, settingsRepo) as T
     }
 }

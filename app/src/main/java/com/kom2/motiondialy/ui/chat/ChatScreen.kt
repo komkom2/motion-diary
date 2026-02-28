@@ -58,6 +58,7 @@ fun ChatScreen(
     onSearchClick: () -> Unit,
     app: MotionDialyApplication,
     backStackEntry: NavBackStackEntry,
+    languageCode: String,
     viewModel: ChatViewModel = viewModel(
         viewModelStoreOwner = backStackEntry,
         factory = ChatViewModelFactory(app, backStackEntry.savedStateHandle)

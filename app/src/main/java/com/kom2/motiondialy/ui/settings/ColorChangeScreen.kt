@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,8 +25,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
+import com.kom2.motiondialy.util.AppLanguage
+import com.kom2.motiondialy.util.toAppLanguage
 
 /** Simple color picker colors (HSV-based: hue sweep + a few sat/val) */
 private val PickerColors = listOf(
@@ -48,15 +50,17 @@ private val PickerColors = listOf(
 fun ColorChangeScreen(
     onNavigateBack: () -> Unit,
     app: MotionDialyApplication,
+    languageCode: String,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory(app))
 ) {
-    val currentBg by viewModel.backgroundColor.collectAsState()
     val currentMain by viewModel.mainColor.collectAsState()
+    val bgMode by viewModel.backgroundMode.collectAsState()
+    val lang = languageCode.toAppLanguage()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("カラー変更") },
+                title = { Text(if (lang == AppLanguage.JA) "カラー変更" else "Colors") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -72,17 +76,18 @@ fun ColorChangeScreen(
                 .padding(16.dp)
         ) {
             Text(
-                "背景色",
+                if (lang == AppLanguage.JA) "背景" else "Background",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
-            ColorPickerRow(
-                currentColorInt = currentBg,
-                onColorSelected = { viewModel.setBackgroundColor(it) }
+            BackgroundModeToggle(
+                selectedMode = bgMode ?: 0,
+                onSelect = { viewModel.setBackgroundMode(it) },
+                language = lang
             )
 
             Text(
-                "メイン色",
+                if (lang == AppLanguage.JA) "メイン色" else "Accent",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
             )
@@ -91,6 +96,26 @@ fun ColorChangeScreen(
                 onColorSelected = { viewModel.setMainColor(it) }
             )
         }
+    }
+}
+
+@Composable
+private fun BackgroundModeToggle(
+    selectedMode: Int,
+    onSelect: (Int) -> Unit,
+    language: AppLanguage
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FilterChip(
+            selected = selectedMode == 0,
+            onClick = { onSelect(0) },
+            label = { Text(if (language == AppLanguage.JA) "白" else "White") }
+        )
+        FilterChip(
+            selected = selectedMode == 1,
+            onClick = { onSelect(1) },
+            label = { Text(if (language == AppLanguage.JA) "黒" else "Black") }
+        )
     }
 }
 

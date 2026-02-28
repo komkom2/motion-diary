@@ -1,16 +1,12 @@
 package com.kom2.motiondialy.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import com.kom2.motiondialy.data.datastore.SettingsDataStore
 
 private val DarkColorScheme = darkColorScheme(
@@ -27,22 +23,22 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun MotionDialyTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    backgroundColor: Color? = null,
+    darkTheme: Boolean,
     mainColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     val primary = mainColor ?: if (darkTheme) Purple80 else Purple40
+    val backgroundColor = if (darkTheme) Color.Black else Color.White
     val colorScheme = when {
         darkTheme -> DarkColorScheme.copy(
             primary = primary,
-            background = backgroundColor ?: DarkColorScheme.background,
-            surface = backgroundColor ?: DarkColorScheme.surface
+            background = backgroundColor,
+            surface = backgroundColor
         )
         else -> LightColorScheme.copy(
             primary = primary,
-            background = backgroundColor ?: DefaultBackgroundColor,
-            surface = backgroundColor ?: LightColorScheme.surface
+            background = backgroundColor,
+            surface = backgroundColor
         )
     }
 
@@ -54,15 +50,16 @@ fun MotionDialyTheme(
 }
 
 @Composable
-fun MotionDialyThemeWithDataStore(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val dataStore = remember { SettingsDataStore(context.applicationContext) }
-    val bgInt by dataStore.backgroundColor.collectAsState(initial = null)
-    val mainInt by dataStore.mainColor.collectAsState(initial = null)
-    val backgroundColor = bgInt?.let { Color(it) }
+fun MotionDialyThemeWithSettings(
+    settingsDataStore: SettingsDataStore,
+    content: @Composable () -> Unit
+) {
+    val bgMode by settingsDataStore.backgroundMode.collectAsState(initial = null)
+    val mainInt by settingsDataStore.mainColor.collectAsState(initial = null)
     val mainColor = mainInt?.let { Color(it) }
+    val darkTheme = (bgMode ?: 0) == 1
     MotionDialyTheme(
-        backgroundColor = backgroundColor,
+        darkTheme = darkTheme,
         mainColor = mainColor,
         content = content
     )
