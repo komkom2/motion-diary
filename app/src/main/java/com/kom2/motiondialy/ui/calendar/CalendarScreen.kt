@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -158,7 +159,9 @@ private fun MonthSection(
         ) {
             rows.forEach { rowCells ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     rowCells.forEach { cell ->
@@ -166,6 +169,7 @@ private fun MonthSection(
                             dateInt = cell,
                             emotionColorInt = cell?.let { emotions[it] },
                             mainColor = mainColor,
+                            modifier = Modifier.weight(1f),
                             onClick = { cell?.let { onDateClick(it) } },
                             onLongClick = { cell?.let { onDateLongClick(it) } }
                         )
@@ -182,34 +186,37 @@ private fun DayCell(
     dateInt: Int?,
     emotionColorInt: Int?,
     mainColor: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val bgColor = if (dateInt == null) Color.Transparent else (emotionColorInt?.let { Color(it) } ?: DefaultDayEmotionColor)
+    val bgColor = if (dateInt == null) {
+        Color.Transparent
+    } else {
+        emotionColorInt?.let { Color(it) } ?: DefaultDayEmotionColor
+    }
     val dayOfMonth = dateInt?.toLocalDate()?.dayOfMonth
     val isToday = dateInt?.let { DateUtils.isToday(it) } == true
 
-    val clickableModifier = if (dateInt != null) {
-        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-    } else {
-        Modifier
-    }
-
     Box(
-        modifier = Modifier
-            .weight(1f)
-            .aspectRatio(1f)
+        modifier = modifier
             .background(bgColor)
             .border(width = 0.5.dp, color = borderColor)
-            .then(clickableModifier)
+            .then(
+                if (dateInt != null) {
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(4.dp)
     ) {
         if (dayOfMonth != null) {
             if (isToday) {
                 Box(
-                    modifier = Modifier
-                        .size(22.dp)
+                    Modifier
+                        .size(20.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.5f))
                         .align(Alignment.TopStart)
@@ -218,7 +225,9 @@ private fun DayCell(
             Text(
                 text = dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp)
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 4.dp, top = 2.dp)
             )
         }
     }
