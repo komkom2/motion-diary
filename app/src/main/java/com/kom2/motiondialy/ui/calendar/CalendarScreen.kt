@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -133,21 +130,26 @@ private fun MonthSection(
             modifier = Modifier.padding(bottom = 8.dp)
         )
         val cells = remember(yearMonth) { DateUtils.calendarCellsForMonth(yearMonth) }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
+        val rows = remember(cells) { cells.chunked(7) }
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(cells.size) { index ->
-                val cell = cells[index]
-                DayCell(
-                    dateInt = cell,
-                    emotionColorInt = cell?.let { emotions[it] },
-                    mainColor = mainColor,
-                    onClick = { cell?.let { onDateClick(it) } },
-                    onLongClick = { cell?.let { onDateLongClick(it) } }
-                )
+            rows.forEach { rowCells ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    rowCells.forEach { cell ->
+                        DayCell(
+                            dateInt = cell,
+                            emotionColorInt = cell?.let { emotions[it] },
+                            mainColor = mainColor,
+                            onClick = { cell?.let { onDateClick(it) } },
+                            onLongClick = { cell?.let { onDateLongClick(it) } }
+                        )
+                    }
+                }
             }
         }
     }
