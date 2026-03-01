@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kom2.motiondialy.MotionDialyApplication
 import com.kom2.motiondialy.ui.calendar.CalendarScreen
 import com.kom2.motiondialy.ui.chat.ChatScreen
 import com.kom2.motiondialy.ui.settings.ColorChangeScreen
@@ -26,7 +27,7 @@ object Routes {
 @Composable
 fun MotionDialyNavGraph(
     navController: NavHostController = rememberNavController(),
-    app: com.kom2.motiondialy.MotionDialyApplication,
+    app: MotionDialyApplication,
     modifier: Modifier = Modifier,
     onSearchClick: () -> Unit = {},
     languageCode: String = "ja"

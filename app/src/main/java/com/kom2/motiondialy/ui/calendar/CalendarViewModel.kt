@@ -55,6 +55,12 @@ class CalendarViewModel(
             diaryRepository.saveEmotion(DayEmotion(date = date, colorInt = colorInt))
         }
     }
+
+    fun clearEmotion(date: Int) {
+        viewModelScope.launch {
+            diaryRepository.deleteEmotion(date)
+        }
+    }
 }
 
 class CalendarViewModelFactory(

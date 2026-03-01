@@ -39,6 +39,10 @@ class DiaryRepository(
         emotionDao.insert(emotion)
     }
 
+    suspend fun deleteEmotion(date: Int) {
+        emotionDao.deleteEmotionByDate(date)
+    }
+
     /** Returns messages matching query (text contains), grouped by date for search results. */
     suspend fun searchByText(query: String): List<DiaryMessage> =
         if (query.isBlank()) emptyList()

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -126,6 +127,10 @@ fun CalendarScreen(
                 onColorSelected = { colorInt ->
                     viewModel.saveEmotion(selectedDateForColor, colorInt)
                     showColorSheet = false
+                },
+                onClear = {
+                    viewModel.clearEmotion(selectedDateForColor)
+                    showColorSheet = false
                 }
             )
         }
@@ -141,11 +146,18 @@ private fun MonthSection(
     onDateClick: (Int) -> Unit,
     onDateLongClick: (Int) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFFFFFFF))
+            .padding(8.dp)
+    ) {
         Text(
             text = yearMonth.atDay(1).format(monthFormatter),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(start = 5.dp, bottom = 8.dp)
         )
         val cells = remember(yearMonth) { DateUtils.calendarCellsForMonth(yearMonth) }
         val rows = remember(cells) {
@@ -201,27 +213,25 @@ private fun DayCell(
 
     Box(
         modifier = modifier
+            .fillMaxHeight()
+            .then(
+                if (isToday) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = mainColor,
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                } else Modifier
+            )
             .background(bgColor)
-            .border(width = 0.5.dp, color = borderColor)
             .then(
                 if (dateInt != null) {
                     Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                } else {
-                    Modifier
-                }
+                } else Modifier
             )
             .padding(4.dp)
     ) {
         if (dayOfMonth != null) {
-            if (isToday) {
-                Box(
-                    Modifier
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.5f))
-                        .align(Alignment.TopStart)
-                )
-            }
             Text(
                 text = dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelSmall,
@@ -236,7 +246,8 @@ private fun DayCell(
 @Composable
 private fun EmotionColorPickerSheet(
     currentColorInt: Int?,
-    onColorSelected: (Int) -> Unit
+    onColorSelected: (Int) -> Unit,
+    onClear: () -> Unit
 ) {
     Column(
         Modifier
@@ -275,6 +286,14 @@ private fun EmotionColorPickerSheet(
                 }
             }
         }
+        Text(
+            text = "リセット",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .align(Alignment.CenterHorizontally)
+                .clickable { onClear() }
+        )
     }
 }
 

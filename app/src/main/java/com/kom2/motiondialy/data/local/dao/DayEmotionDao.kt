@@ -18,4 +18,7 @@ interface DayEmotionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(emotion: DayEmotion)
+
+    @Query("DELETE FROM day_emotions WHERE date = :date")
+    suspend fun deleteEmotionByDate(date: Int)
 }
