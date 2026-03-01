@@ -1,5 +1,6 @@
 package com.kom2.motiondialy.ui.chat
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -19,8 +20,11 @@ class ChatViewModel(
     private val diaryRepository: DiaryRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
-
     private val date: Int = savedStateHandle.get<Int>("date") ?: DateUtils.todayAsInt()
+
+    init {
+        Log.d("ChatVM", "date = $date")
+    }
 
     val messages: StateFlow<List<DiaryMessage>> = diaryRepository.getMessagesByDate(date)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

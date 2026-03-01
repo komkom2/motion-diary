@@ -1,7 +1,14 @@
 package com.kom2.motiondialy.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -14,6 +21,14 @@ import com.kom2.motiondialy.ui.calendar.CalendarScreen
 import com.kom2.motiondialy.ui.chat.ChatScreen
 import com.kom2.motiondialy.ui.settings.ColorChangeScreen
 import com.kom2.motiondialy.ui.settings.SettingsScreen
+import com.kom2.motiondialy.util.DateUtils
+
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.dp
+import com.kom2.motiondialy.ui.chat.PastChatContent
+import kotlinx.coroutines.launch
 
 object Routes {
     const val CALENDAR = "calendar"
@@ -25,6 +40,7 @@ object Routes {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun MotionDialyNavGraph(
     navController: NavHostController = rememberNavController(),
     app: MotionDialyApplication,
@@ -32,14 +48,41 @@ fun MotionDialyNavGraph(
     onSearchClick: () -> Unit = {},
     languageCode: String = "ja"
 ) {
-    Box(modifier) {
+    var selectedDate by remember { mutableStateOf<Int?>(null) }
+    val scaffoldState = rememberBottomSheetScaffoldState()
+    val scope = rememberCoroutineScope()
+
+    BottomSheetScaffold(
+        scaffoldState = scaffoldState,
+        sheetPeekHeight = 0.dp,
+        sheetContent = {
+            if (selectedDate != null) {
+                PastChatContent(
+                    date = selectedDate!!,
+                    app = app,
+                    languageCode = languageCode
+                )
+            } else {
+                Spacer(modifier = Modifier.height(1.dp))
+            }
+        },
+    ) {
         NavHost(
         navController = navController,
         startDestination = Routes.CALENDAR
     ) {
         composable(Routes.CALENDAR) {
             CalendarScreen(
-                onDateClick = { date -> navController.navigate(Routes.chat(date)) },
+                onDateClick = { date ->
+                    if (date == DateUtils.todayAsInt()) {
+                        navController.navigate(Routes.chat(date))
+                    } else {
+                        selectedDate = date
+                        scope.launch {
+                            scaffoldState.bottomSheetState.expand()
+                        }
+                    }
+                },
                 onSearchClick = onSearchClick,
                 app = app,
                 languageCode = languageCode
@@ -50,7 +93,7 @@ fun MotionDialyNavGraph(
             arguments = listOf(navArgument("date") { type = NavType.IntType })
         ) { backStackEntry ->
             val date = backStackEntry.arguments?.getInt("date")
-                ?: com.kom2.motiondialy.util.DateUtils.todayAsInt()
+                ?: DateUtils.todayAsInt()
             ChatScreen(
                 date = date,
                 onNavigateBack = { navController.popBackStack() },
@@ -60,6 +103,7 @@ fun MotionDialyNavGraph(
                 languageCode = languageCode
             )
         }
+
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onColorChangeClick = { navController.navigate(Routes.COLOR_CHANGE) },

@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +62,7 @@ fun ChatScreen(
     backStackEntry: NavBackStackEntry,
     languageCode: String,
     viewModel: ChatViewModel = viewModel(
+        key = "chat_$date",
         viewModelStoreOwner = backStackEntry,
         factory = ChatViewModelFactory(app, backStackEntry.savedStateHandle)
     )
@@ -199,14 +202,14 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp),
+            .padding(6.dp),
         verticalAlignment = Alignment.Bottom
     ) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text("メッセージ") },
+            modifier = Modifier.weight(0.5f),
+            placeholder = { Text("入力してください") },
             maxLines = 4
         )
         Button(
@@ -216,7 +219,11 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
             },
             modifier = Modifier.padding(start = 8.dp)
         ) {
-            Text("送信")
+//            Text("送信")
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Send,
+                contentDescription = "Send"
+            )
         }
     }
 }
@@ -242,16 +249,6 @@ private fun EditMessageModal(
                     label = { Text("テキスト") },
                     minLines = 2
                 )
-                OutlinedTextField(
-                    value = formatTimestamp(timestampMs),
-                    onValueChange = { },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    label = { Text("時刻") },
-                    readOnly = true
-                )
-                TextButton(onClick = { timestampMs = System.currentTimeMillis() }) {
-                    Text("現在時刻に設定")
-                }
             }
         },
         confirmButton = {

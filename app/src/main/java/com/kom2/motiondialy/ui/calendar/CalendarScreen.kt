@@ -58,6 +58,13 @@ private fun monthTitleFormatterFor(language: AppLanguage): DateTimeFormatter {
     }
 }
 
+private fun weekDaysFor(language: AppLanguage): List<String> {
+    return when (language) {
+        AppLanguage.JA -> listOf("日", "月", "火", "水", "木", "金", "土")
+        AppLanguage.EN -> listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
@@ -92,7 +99,12 @@ fun CalendarScreen(
             )
         }
 
-        val startYmInt = installYearMonthInt ?: DateUtils.run { YearMonth.now().toInt() }
+        val startYmInt = run {
+            val base = installYearMonthInt
+                ?.let { DateUtils.yearMonthIntToYearMonth(it) }
+                ?: YearMonth.now()
+            base.minusMonths(1).let { DateUtils.run { it.toInt() } }
+        }
         val months = remember(startYmInt) { DateUtils.monthsFromInstall(startYmInt, monthsAhead = 12) }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -103,6 +115,7 @@ fun CalendarScreen(
                     MonthSection(
                         yearMonth = yearMonth,
                         monthFormatter = monthFormatter,
+                        language = language,
                         emotions = emotions,
                         mainColor = mainColor,
                         onDateClick = onDateClick,
@@ -141,6 +154,7 @@ fun CalendarScreen(
 private fun MonthSection(
     yearMonth: YearMonth,
     monthFormatter: DateTimeFormatter,
+    language: AppLanguage,
     emotions: Map<Int, Int>,
     mainColor: Color,
     onDateClick: (Int) -> Unit,
@@ -165,6 +179,29 @@ private fun MonthSection(
                 if (row.size == 7) row else row + List(7 - row.size) { null }
             }
         }
+
+        val weekDays = remember(language) { weekDaysFor(language) }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            weekDays.forEach { day ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = day,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(0.dp)
