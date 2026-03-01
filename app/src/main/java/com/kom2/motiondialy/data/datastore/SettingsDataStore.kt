@@ -34,8 +34,8 @@ class SettingsDataStore(private val context: Context) {
         prefs[Keys.MAIN_COLOR]
     }
 
-    val language: Flow<String?> = context.settingsDataStore.data.map { prefs ->
-        prefs[Keys.LANGUAGE]
+    val language: Flow<String> = context.settingsDataStore.data.map { prefs ->
+        prefs[Keys.LANGUAGE] ?: "ja"
     }
 
     val installYearMonth: Flow<Int?> = context.settingsDataStore.data.map { prefs ->
