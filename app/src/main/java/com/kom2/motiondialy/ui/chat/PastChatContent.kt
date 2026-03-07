@@ -32,12 +32,12 @@ fun PastChatContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.6f) // ← 画面60%
+            .fillMaxHeight(0.6f) // ← 画面40%
             .padding(16.dp)
     ) {
 
         Text(
-            text = "過去ログ: $date",
+            text = "記録: $date",
             style = MaterialTheme.typography.titleMedium
         )
 

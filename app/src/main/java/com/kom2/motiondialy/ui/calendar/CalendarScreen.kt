@@ -165,13 +165,14 @@ private fun MonthSection(
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFFFFF))
+            .background(MaterialTheme.colorScheme.background)
             .padding(8.dp)
     ) {
         Text(
             text = yearMonth.atDay(1).format(monthFormatter),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 5.dp, bottom = 8.dp)
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 5.dp, bottom = 8.dp),
         )
         val cells = remember(yearMonth) { DateUtils.calendarCellsForMonth(yearMonth) }
         val rows = remember(cells) {
@@ -196,7 +197,8 @@ private fun MonthSection(
                 ) {
                     Text(
                         text = day,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -242,8 +244,9 @@ private fun DayCell(
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val bgColor = if (dateInt == null) {
         Color.Transparent
+        //MaterialTheme.colorScheme.background
     } else {
-        emotionColorInt?.let { Color(it) } ?: DefaultDayEmotionColor
+        emotionColorInt?.let { Color(it) } ?: MaterialTheme.colorScheme.background
     }
     val dayOfMonth = dateInt?.toLocalDate()?.dayOfMonth
     val isToday = dateInt?.let { DateUtils.isToday(it) } == true
@@ -272,6 +275,7 @@ private fun DayCell(
             Text(
                 text = dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 4.dp, top = 2.dp)

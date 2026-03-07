@@ -2,16 +2,24 @@ package com.kom2.motiondialy.ui.chat
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,6 +37,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -126,7 +138,7 @@ fun ChatScreen(
         AlertDialog(
             onDismissRequest = { viewModel.clearDeleteConfirm() },
             title = { Text("削除") },
-            text = { Text("このメッセージを削除しますか？") },
+            text = { Text("このつぶやきを削除しますか？") },
             confirmButton = {
                 TextButton(onClick = { viewModel.confirmDelete(msg) }) {
                     Text("削除", color = MaterialTheme.colorScheme.error)
@@ -144,7 +156,7 @@ fun ChatScreen(
         AlertDialog(
             onDismissRequest = { viewModel.clearDeleteAllConfirm() },
             title = { Text("全部削除") },
-            text = { Text("この日のメッセージをすべて削除しますか？") },
+            text = { Text("この日のつぶやきをすべて削除しますか？") },
             confirmButton = {
                 TextButton(onClick = { viewModel.confirmDeleteAll() }) {
                     Text("削除", color = MaterialTheme.colorScheme.error)
@@ -166,32 +178,35 @@ private fun ChatBubble(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.End
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.Bottom
     ) {
-        Column(horizontalAlignment = Alignment.End) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                    .padding(12.dp)
-            ) {
-                Column {
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = formatTimestamp(message.timestamp),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
+
+        // 時間（左下）
+        Text(
+            text = formatTimestamp(message.timestamp),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(end = 6.dp, bottom = 4.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .widthIn(max = screenWidth * 0.8f) // ← 最大80%
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(12.dp)
+        ) {
+            Text(
+                text = message.text,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
@@ -199,30 +214,56 @@ private fun ChatBubble(
 @Composable
 private fun ChatInputBar(onSend: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
+
+    val isDark = isSystemInDarkTheme()
+
+    val fieldColor =
+        if (isDark) Color.White
+        else Color(0xFFF2F2F2)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(6.dp),
+            .padding(8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        OutlinedTextField(
+
+        TextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.weight(0.5f),
             placeholder = { Text("入力してください") },
-            maxLines = 4
+            maxLines = 4,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(28.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = fieldColor,
+                unfocusedContainerColor = fieldColor,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent
+            )
         )
-        Button(
-            onClick = {
-                onSend(text)
-                text = ""
-            },
-            modifier = Modifier.padding(start = 8.dp)
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable {
+                    if (text.isNotBlank()) {
+                        onSend(text)
+                        text = ""
+                    }
+                },
+            contentAlignment = Alignment.Center
         ) {
-//            Text("送信")
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Send,
-                contentDescription = "Send"
+                contentDescription = "Send",
+                tint = Color.White
             )
         }
     }
