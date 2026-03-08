@@ -25,8 +25,12 @@ import com.kom2.motiondialy.util.DateUtils
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kom2.motiondialy.ui.calendar.CalendarViewModel
+import com.kom2.motiondialy.ui.calendar.CalendarViewModelFactory
 import com.kom2.motiondialy.ui.chat.PastChatContent
 import kotlinx.coroutines.launch
 
@@ -52,6 +56,11 @@ fun MotionDialyNavGraph(
     val scaffoldState = rememberBottomSheetScaffoldState()
     val scope = rememberCoroutineScope()
 
+    val viewModel: CalendarViewModel = viewModel(
+        factory = CalendarViewModelFactory(app)
+    )
+    val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
+
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
         sheetPeekHeight = 0.dp,
@@ -59,6 +68,7 @@ fun MotionDialyNavGraph(
             if (selectedDate != null) {
                 PastChatContent(
                     date = selectedDate!!,
+                    messages = pastMessages,
                     app = app,
                     languageCode = languageCode
                 )
@@ -78,6 +88,8 @@ fun MotionDialyNavGraph(
                         navController.navigate(Routes.chat(date))
                     } else {
                         selectedDate = date
+                        viewModel.selectDate(date)
+
                         scope.launch {
                             scaffoldState.bottomSheetState.expand()
                         }
@@ -96,7 +108,6 @@ fun MotionDialyNavGraph(
                 ?: DateUtils.todayAsInt()
             ChatScreen(
                 date = date,
-                onNavigateBack = { navController.popBackStack() },
                 onSearchClick = onSearchClick,
                 app = app,
                 backStackEntry = backStackEntry,

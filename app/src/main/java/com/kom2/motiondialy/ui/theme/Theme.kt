@@ -6,6 +6,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.kom2.motiondialy.data.datastore.SettingsDataStore
 
@@ -29,6 +31,7 @@ fun MotionDialyTheme(
 ) {
     val primary = mainColor ?: if (darkTheme) Purple80 else Purple40
     val backgroundColor = if (darkTheme) Color.Black else Color.White
+    AppThemeState.isDark = darkTheme
     val colorScheme = when {
         darkTheme -> DarkColorScheme.copy(
             primary = primary,
@@ -63,4 +66,8 @@ fun MotionDialyThemeWithSettings(
         mainColor = mainColor,
         content = content
     )
+}
+
+object AppThemeState {
+    var isDark by mutableStateOf(false)
 }

@@ -38,11 +38,23 @@ import com.kom2.motiondialy.util.toAppLanguage
 
 /** Simple color picker colors (HSV-based: hue sweep + a few sat/val) */
 private val PickerColors = listOf(
-    Color(0xFFF44336), Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7),
-    Color(0xFF3F51B5), Color(0xFF2196F3), Color(0xFF03A9F4), Color(0xFF00BCD4),
-    Color(0xFF009688), Color(0xFF4CAF50), Color(0xFF8BC34A), Color(0xFFCDDC39),
-    Color(0xFFFFEB3B), Color(0xFFFFC107), Color(0xFFFF9800), Color(0xFFFF5722),
-    Color(0xFF795548), Color(0xFF9E9E9E), Color(0xFF607D8B)
+    Color(0xFFEF5350), // soft red
+    Color(0xFFEC407A), // pink
+    Color(0xFFAB47BC), // purple
+    Color(0xFF7E57C2), // deep purple
+    Color(0xFF5C6BC0), // indigo
+    Color(0xFF42A5F5), // blue
+    Color(0xFF29B6F6), // light blue
+    Color(0xFF26C6DA), // cyan
+    Color(0xFF26A69A), // teal
+    Color(0xFF66BB6A), // green
+    Color(0xFF9CCC65), // light green
+    Color(0xFFD4E157), // lime
+    Color(0xFFFFCA28), // amber
+    Color(0xFFFFA726), // orange
+    Color(0xFFFF7043), // deep orange
+    Color(0xFF8D6E63), // brown
+    Color(0xFFB0BEC5)  // blue grey
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +47,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
+import com.kom2.motiondialy.ui.chat.PastChatContent
 import com.kom2.motiondialy.util.AppLanguage
 import com.kom2.motiondialy.util.DateUtils
 import com.kom2.motiondialy.util.toAppLanguage
+import kotlinx.coroutines.launch
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -82,48 +87,75 @@ fun CalendarScreen(
     val monthFormatter = remember(language) { monthTitleFormatterFor(language) }
 
     var showColorSheet by remember { mutableStateOf(false) }
+    var selectedDate by remember { mutableIntStateOf(0) }
     var selectedDateForColor by remember { mutableIntStateOf(0) }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onSearchClick) {
-                Icon(Icons.Default.Search, contentDescription = "Search")
-            }
-            Text(
-                if (language == AppLanguage.JA) "カレンダー" else "Calendar",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f)
+    val sheetState = rememberBottomSheetScaffoldState()
+    val scope = rememberCoroutineScope()
+
+    val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
+
+    BottomSheetScaffold(
+        scaffoldState = sheetState,
+        sheetPeekHeight = 0.dp,
+        sheetContent = {
+            PastChatContent(
+                date = selectedDate,
+                messages = pastMessages,
+                app = app,
+                languageCode = languageCode
             )
         }
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onSearchClick) {
+                    Icon(Icons.Default.Search, contentDescription = "Search")
+                }
+                Text(
+                    if (language == AppLanguage.JA) "カレンダー" else "Calendar",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-        val startYmInt = run {
-            val base = installYearMonthInt
-                ?.let { DateUtils.yearMonthIntToYearMonth(it) }
-                ?: YearMonth.now()
-            base.minusMonths(1).let { DateUtils.run { it.toInt() } }
-        }
-        val months = remember(startYmInt) { DateUtils.monthsFromInstall(startYmInt, monthsAhead = 12) }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            months.forEach { yearMonth ->
-                item(key = yearMonth.toString()) {
-                    MonthSection(
-                        yearMonth = yearMonth,
-                        monthFormatter = monthFormatter,
-                        language = language,
-                        emotions = emotions,
-                        mainColor = mainColor,
-                        onDateClick = onDateClick,
-                        onDateLongClick = { date ->
-                            selectedDateForColor = date
-                            showColorSheet = true
-                        }
-                    )
+            val startYmInt = run {
+                val base = installYearMonthInt
+                    ?.let { DateUtils.yearMonthIntToYearMonth(it) }
+                    ?: YearMonth.now()
+                base.minusMonths(1).let { DateUtils.run { it.toInt() } }
+            }
+            val months =
+                remember(startYmInt) { DateUtils.monthsFromInstall(startYmInt, monthsAhead = 12) }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                months.forEach { yearMonth ->
+                    item(key = yearMonth.toString()) {
+                        MonthSection(
+                            yearMonth = yearMonth,
+                            monthFormatter = monthFormatter,
+                            language = language,
+                            emotions = emotions,
+                            mainColor = mainColor,
+                            onDateClick = { date ->
+                                selectedDate = date
+                                viewModel.selectDate(date)
+
+                                scope.launch {
+                                    sheetState.bottomSheetState.expand()
+                                }
+                            },
+                            onDateLongClick = { date ->
+                                selectedDateForColor = date
+                                showColorSheet = true
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -212,7 +244,7 @@ private fun MonthSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(56.dp),
                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     rowCells.forEach { cell ->
@@ -241,7 +273,6 @@ private fun DayCell(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val borderColor = MaterialTheme.colorScheme.outlineVariant
     val bgColor = if (dateInt == null) {
         Color.Transparent
         //MaterialTheme.colorScheme.background
@@ -250,6 +281,13 @@ private fun DayCell(
     }
     val dayOfMonth = dateInt?.toLocalDate()?.dayOfMonth
     val isToday = dateInt?.let { DateUtils.isToday(it) } == true
+
+    val textColor =
+        if (emotionColorInt != null) {
+            Color.Black
+        } else {
+            MaterialTheme.colorScheme.onBackground
+        }
 
     Box(
         modifier = modifier
@@ -275,7 +313,7 @@ private fun DayCell(
             Text(
                 text = dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = textColor,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 4.dp, top = 2.dp)
@@ -296,7 +334,7 @@ private fun EmotionColorPickerSheet(
             .padding(16.dp)
     ) {
         Text(
-            "感情カラーを選択",
+            "今日の気分を選択してください",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 16.dp)
         )

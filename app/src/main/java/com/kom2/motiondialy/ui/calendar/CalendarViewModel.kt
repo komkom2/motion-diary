@@ -5,13 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kom2.motiondialy.MotionDialyApplication
 import com.kom2.motiondialy.data.local.entity.DayEmotion
+import com.kom2.motiondialy.data.local.entity.DiaryMessage
 import com.kom2.motiondialy.data.repository.DiaryRepository
 import com.kom2.motiondialy.data.repository.SettingsRepository
 import com.kom2.motiondialy.util.DateUtils
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -21,6 +25,7 @@ class CalendarViewModel(
 ) : ViewModel() {
 
     private val emotionsMap = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    private val selectedDate = MutableStateFlow<Int?>(null)
 
     val emotions: StateFlow<Map<Int, Int>> = emotionsMap.asStateFlow()
 
@@ -61,6 +66,23 @@ class CalendarViewModel(
             diaryRepository.deleteEmotion(date)
         }
     }
+
+    fun selectDate(date: Int) {
+        selectedDate.value = date
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val messagesForSelectedDate: StateFlow<List<DiaryMessage>> =
+        selectedDate
+            .filterNotNull()
+            .flatMapLatest { date ->
+                diaryRepository.getMessagesByDate(date)
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                emptyList()
+            )
 }
 
 class CalendarViewModelFactory(

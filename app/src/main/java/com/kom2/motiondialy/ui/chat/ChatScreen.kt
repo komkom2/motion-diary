@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -57,6 +59,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
 import com.kom2.motiondialy.data.local.entity.DiaryMessage
+import com.kom2.motiondialy.ui.theme.AppThemeState
 import com.kom2.motiondialy.util.DateUtils
 import java.time.Instant
 import java.time.ZoneId
@@ -68,7 +71,6 @@ private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 @Composable
 fun ChatScreen(
     date: Int,
-    onNavigateBack: () -> Unit,
     onSearchClick: () -> Unit,
     app: MotionDialyApplication,
     backStackEntry: NavBackStackEntry,
@@ -80,6 +82,11 @@ fun ChatScreen(
     )
 ) {
     val messages by viewModel.messages.collectAsState()
+    var selectedMessage by remember { mutableStateOf<DiaryMessage?>(null) }
+    var showMenu by remember { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+
     val editingMessage by viewModel.editingMessage.collectAsState()
     val showDeleteConfirm by viewModel.showDeleteConfirm.collectAsState()
     val showDeleteAllConfirm by viewModel.showDeleteAllConfirm.collectAsState()
@@ -88,11 +95,6 @@ fun ChatScreen(
         topBar = {
             TopAppBar(
                 title = { Text(DateUtils.formatDateFull(date)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
                 actions = {
                     IconButton(onClick = onSearchClick) {
                         Icon(Icons.Default.Search, contentDescription = "Search")
@@ -109,14 +111,25 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+
+            LaunchedEffect(messages.size) {
+                if (messages.isNotEmpty()) {
+                    listState.animateScrollToItem(messages.lastIndex)
+                }
+            }
+
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 items(messages, key = { it.id }) { msg ->
                     ChatBubble(
                         message = msg,
                         onClick = { viewModel.startEdit(msg) },
-                        onLongClick = { viewModel.requestDelete(msg) }
+                        onLongClick = {
+                            selectedMessage = msg
+                            showMenu = true
+                        }
                     )
                 }
             }
@@ -169,16 +182,68 @@ fun ChatScreen(
             }
         )
     }
+
+    selectedMessage?.let { msg ->
+        if (showMenu) {
+            AlertDialog(
+                onDismissRequest = { showMenu = false },
+                title = { Text("操作") },
+                text = { Text("このメッセージをどうしますか？") },
+                confirmButton = {
+
+                    Row {
+
+                        TextButton(
+                            onClick = {
+                                showMenu = false
+                                viewModel.startEdit(msg)
+                            }
+                        ) {
+                            Text("編集")
+                        }
+
+                        Spacer(Modifier.width(8.dp))
+
+                        TextButton(
+                            onClick = {
+                                showMenu = false
+                                viewModel.requestDelete(msg)
+                            }
+                        ) {
+                            Text(
+                                "削除",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showMenu = false }) {
+                        Text("キャンセル")
+                    }
+                }
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatBubble(
+fun ChatBubble(
     message: DiaryMessage,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+
+    val isDark = AppThemeState.isDark
+
+    val bubbleColor =
+        if (isDark) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+        }
 
     Row(
         modifier = Modifier
@@ -199,7 +264,7 @@ private fun ChatBubble(
             modifier = Modifier
                 .widthIn(max = screenWidth * 0.8f) // ← 最大80%
                 .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .background(bubbleColor)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(12.dp)
         ) {
@@ -215,7 +280,9 @@ private fun ChatBubble(
 private fun ChatInputBar(onSend: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
 
-    val isDark = isSystemInDarkTheme()
+    //val isDark = isSystemInDarkTheme()
+
+    val isDark = AppThemeState.isDark
 
     val fieldColor =
         if (isDark) Color.White

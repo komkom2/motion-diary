@@ -7,15 +7,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kom2.motiondialy.data.local.entity.DiaryMessage
+import com.kom2.motiondialy.util.DateUtils
 
 @Composable
 fun PastChatContent(
     date: Int,
+    messages: List<DiaryMessage>,
     app: MotionDialyApplication,
     languageCode: String
 ) {
@@ -27,17 +29,15 @@ fun PastChatContent(
         )
     )
 
-    val messages by viewModel.messages.collectAsState()
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.6f) // ← 画面40%
+            .fillMaxHeight(0.6f) // ← 画面60%
             .padding(16.dp)
     ) {
 
         Text(
-            text = "記録: $date",
+            text = DateUtils.formatDateFull(date),
             style = MaterialTheme.typography.titleMedium
         )
 
@@ -50,8 +50,11 @@ fun PastChatContent(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(messages, key = { it.id }) { msg ->
-                    Text(msg.text)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    ChatBubble(
+                        message = msg,
+                        onClick = {},
+                        onLongClick = {}
+                    )
                 }
             }
         }
