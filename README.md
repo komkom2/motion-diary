@@ -1,3 +1,12 @@
+<img src="https://github.com/user-attachments/assets/db646dcb-e658-4c0b-877e-1567d3654135" width="200" />
+<img src="https://github.com/user-attachments/assets/777f8837-33b2-4d7a-9c5f-a48983228861" width="200" />
+<img src="https://github.com/user-attachments/assets/7922fb52-7694-4c62-8f9d-0a903c99507b" width="200" />
+<img src="https://github.com/user-attachments/assets/559db850-9724-4377-9efa-481e6a171b8b" width="200" />
+<img src="https://github.com/user-attachments/assets/02f57b57-3f59-41dc-b479-545e1d40b33a" width="200" />
+<img src="https://github.com/user-attachments/assets/87a4721b-40fa-4168-ae36-68888522ef80" width="200" />
+<img src="https://github.com/user-attachments/assets/1d03ceff-8908-47f4-bb44-a879d2881af3" width="200" />
+<img src="https://github.com/user-attachments/assets/d5dd2c10-8d61-4e7c-b018-073d2d658f9a" width="200" />
+
 # MotionDialy
 
 MotionDialy は、日々の出来事や気分をシンプルに記録できるアプリです。  
