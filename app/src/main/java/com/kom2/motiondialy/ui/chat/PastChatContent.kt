@@ -13,14 +13,28 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.data.local.entity.DiaryMessage
 import com.kom2.motiondialy.util.DateUtils
-
+/**
+ * PastChatContent
+ *
+ * 過去の日付の日記メッセージを表示するUI。
+ *
+ * カレンダーなどから日付を選択したときに、
+ * その日のメッセージ一覧を表示するために使われる。
+ */
 @Composable
 fun PastChatContent(
-    date: Int,
-    messages: List<DiaryMessage>,
-    app: MotionDialyApplication,
-    languageCode: String
+    date: Int,                       // 表示対象の日付（YYYYMMDD）
+    messages: List<DiaryMessage>,   // その日のメッセージ一覧
+    app: MotionDialyApplication,    // Application
+    languageCode: String            // 現在の言語コード
 ) {
+
+    /**
+     * ChatViewModel取得
+     *
+     * key に日付を含めることで、
+     * 日付ごとに別の ViewModel インスタンスを持てる。
+     */
     val viewModel: ChatViewModel = viewModel(
         key = "past_$date",
         factory = ChatViewModelFactory(
@@ -29,13 +43,17 @@ fun PastChatContent(
         )
     )
 
+    /**
+     * 画面レイアウト
+     */
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.6f) // ← 画面60%
+            .fillMaxHeight(0.6f) // 画面高さの60%だけ使用
             .padding(16.dp)
     ) {
 
+        // 日付タイトル表示
         Text(
             text = DateUtils.formatDateFull(date),
             style = MaterialTheme.typography.titleMedium
@@ -43,17 +61,33 @@ fun PastChatContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // メッセージが無い場合
         if (messages.isEmpty()) {
+
             Text("この日の記録はありません")
+
         } else {
+
+            /**
+             * メッセージ一覧
+             * LazyColumnでスクロール可能にする
+             */
             LazyColumn(
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(messages, key = { it.id }) { msg ->
+
+                /**
+                 * 各メッセージをチャットバブルとして表示
+                 */
+                items(
+                    messages,
+                    key = { it.id } // Composeの差分更新最適化
+                ) { msg ->
+
                     ChatBubble(
                         message = msg,
-                        onClick = {},
-                        onLongClick = {}
+                        onClick = {},      // タップ時処理（現在未使用）
+                        onLongClick = {}   // 長押し処理（現在未使用）
                     )
                 }
             }

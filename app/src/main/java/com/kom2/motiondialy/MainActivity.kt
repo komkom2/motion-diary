@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,19 +22,62 @@ import com.kom2.motiondialy.navigation.Routes
 import com.kom2.motiondialy.ui.components.BottomNavBar
 import com.kom2.motiondialy.ui.search.SearchModal
 import com.kom2.motiondialy.ui.theme.MotionDialyThemeWithSettings
+/*
+ * MainActivity
+ *
+ * アプリのエントリーポイント（最初に起動するActivity）
+ *
+ * 主な役割
+ * ・テーマ設定の適用
+ * ・Navigation（画面遷移）の管理
+ * ・BottomNavigationBarの表示
+ * ・検索モーダルの表示制御
+ * ・Repositoryの生成
+ */
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 画面端までUIを表示できるようにする（EdgeToEdge）
         enableEdgeToEdge()
+
+        // Applicationクラスを取得（DatabaseやDataStoreにアクセスするため）
         val app = application as MotionDialyApplication
+
         setContent {
+
+            // DataStoreから現在の言語設定を取得
             val languageCode by app.settingsDataStore.language.collectAsState(initial = "ja")
+
+            /*
+             * アプリ全体のテーマ設定
+             * ・ダークモード
+             * ・カラー設定
+             * ・フォントなど
+             */
             MotionDialyThemeWithSettings(settingsDataStore = app.settingsDataStore) {
+
+                // 画面遷移を管理するNavController
                 val navController = rememberNavController()
+
+                // 現在の画面のBackStack情報
                 val backStackEntry by navController.currentBackStackEntryAsState()
+
+                // 現在表示されている画面のRoute
                 val currentRoute = backStackEntry?.destination?.route
+
+                // 検索モーダルの表示状態
                 var showSearch by remember { mutableStateOf(false) }
+
+                /*
+                 * Repository生成
+                 *
+                 * Repositoryは
+                 * ViewModel → Repository → DAO → Database
+                 * という構造でデータアクセスを管理するためのクラス
+                 */
                 val diaryRepository = remember(app) {
                     DiaryRepository(
                         app.database.diaryMessageDao(),
@@ -43,8 +85,19 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                /*
+                 * Scaffold
+                 *
+                 * Material Designの画面レイアウト
+                 * ・TopBar
+                 * ・BottomBar
+                 * ・Content
+                 * などをまとめて管理するコンポーネント
+                 */
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+
+                    // 画面下のナビゲーションバー
                     bottomBar = {
                         BottomNavBar(
                             navController = navController,
@@ -53,21 +106,55 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 ) { innerPadding ->
-                    Box(Modifier.fillMaxSize().padding(innerPadding)) {
+
+                    /*
+                     * 画面のメインコンテンツ
+                     */
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+
+                        /*
+                         * アプリのNavigation Graph
+                         *
+                         * 各画面（Chat / Calendar / Settings など）の
+                         * ルーティングを管理する
+                         */
                         MotionDialyNavGraph(
                             navController = navController,
                             app = app,
                             modifier = Modifier.fillMaxSize(),
+
+                            // 検索ボタンが押されたとき
                             onSearchClick = { showSearch = true },
+
                             languageCode = languageCode
                         )
+
+                        /*
+                         * 検索モーダル
+                         *
+                         * showSearch が true のときだけ表示される
+                         */
                         if (showSearch) {
                             SearchModal(
+
+                                // モーダルを閉じる
                                 onDismiss = { showSearch = false },
+
+                                // 検索結果をクリックしたとき
                                 onResultClick = { date ->
+
+                                    // その日付のチャット画面へ遷移
                                     navController.navigate(Routes.chat(date))
+
+                                    // モーダルを閉じる
                                     showSearch = false
                                 },
+
+                                // 検索に使うRepository
                                 diaryRepository = diaryRepository
                             )
                         }

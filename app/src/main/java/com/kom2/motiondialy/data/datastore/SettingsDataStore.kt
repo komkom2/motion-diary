@@ -11,54 +11,171 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.YearMonth
+/*
+ * SettingsDataStore.kt
+ *
+ * アプリ設定を保存するDataStoreクラス
+ *
+ * 主な役割
+ * ・背景モード保存
+ * ・メインカラー保存
+ * ・言語設定保存
+ * ・アプリインストール年月保存
+ *
+ * DataStore(Preferences)を使用して永続保存する
+ */
 
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+/*
+ * Context拡張プロパティ
+ *
+ * アプリ全体で使用するSettings DataStore
+ */
+private val Context.settingsDataStore: DataStore<Preferences>
+        by preferencesDataStore(name = "settings")
+
+
+
+/*
+ * DataStoreで使用するキー定義
+ */
 private object Keys {
-    /** 0 = light(white), 1 = dark(black) */
-    val BACKGROUND_MODE = intPreferencesKey("background_mode")
-    val MAIN_COLOR = intPreferencesKey("main_color_int")
-    /** "ja" or "en" */
-    val LANGUAGE = stringPreferencesKey("language")
-    /** Install YearMonth as YYYYMM (e.g. 202602) */
-    val INSTALL_YEAR_MONTH = intPreferencesKey("install_year_month")
+
+    /*
+     * 背景モード
+     *
+     * 0 = ライト
+     * 1 = ダーク
+     */
+    val BACKGROUND_MODE =
+        intPreferencesKey("background_mode")
+
+    /*
+     * メインテーマカラー
+     *
+     * Color Int形式で保存
+     */
+    val MAIN_COLOR =
+        intPreferencesKey("main_color_int")
+
+    /*
+     * 言語設定
+     *
+     * "ja" = 日本語
+     * "en" = 英語
+     */
+    val LANGUAGE =
+        stringPreferencesKey("language")
+
+    /*
+     * アプリインストール年月
+     *
+     * YYYYMM形式
+     * 例: 202602
+     */
+    val INSTALL_YEAR_MONTH =
+        intPreferencesKey("install_year_month")
 }
 
-class SettingsDataStore(private val context: Context) {
 
-    val backgroundMode: Flow<Int?> = context.settingsDataStore.data.map { prefs ->
-        prefs[Keys.BACKGROUND_MODE]
-    }
 
-    val mainColor: Flow<Int?> = context.settingsDataStore.data.map { prefs ->
-        prefs[Keys.MAIN_COLOR]
-    }
+/*
+ * SettingsDataStore
+ *
+ * DataStoreをラップして
+ * 設定の取得・保存を行うクラス
+ */
+class SettingsDataStore(
 
-    val language: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[Keys.LANGUAGE] ?: "ja"
-    }
+    // アプリケーションContext
+    private val context: Context
 
-    val installYearMonth: Flow<Int?> = context.settingsDataStore.data.map { prefs ->
-        prefs[Keys.INSTALL_YEAR_MONTH]
-    }
+) {
 
+    /*
+     * 背景モード取得
+     */
+    val backgroundMode: Flow<Int?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.BACKGROUND_MODE]
+        }
+
+    /*
+     * メインカラー取得
+     */
+    val mainColor: Flow<Int?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.MAIN_COLOR]
+        }
+
+    /*
+     * 言語設定取得
+     *
+     * 未設定の場合は日本語をデフォルト
+     */
+    val language: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.LANGUAGE] ?: "ja"
+        }
+
+    /*
+     * インストール年月取得
+     */
+    val installYearMonth: Flow<Int?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.INSTALL_YEAR_MONTH]
+        }
+
+    /*
+     * インストール年月初期化
+     *
+     * 初回起動時のみ現在年月を保存
+     */
     suspend fun ensureInstallYearMonthInitialized() {
-        val current = context.settingsDataStore.data.first()[Keys.INSTALL_YEAR_MONTH]
+
+        // 現在保存されている値
+        val current =
+            context.settingsDataStore.data.first()[Keys.INSTALL_YEAR_MONTH]
+
+        // 既に保存されていれば何もしない
         if (current != null) return
+
+        // 現在年月取得
         val now = YearMonth.now()
+
+        // YYYYMM形式へ変換
         val yyyymm = (now.year * 100) + now.monthValue
-        context.settingsDataStore.edit { it[Keys.INSTALL_YEAR_MONTH] = yyyymm }
+
+        // DataStoreへ保存
+        context.settingsDataStore.edit {
+            it[Keys.INSTALL_YEAR_MONTH] = yyyymm
+        }
     }
 
+    /*
+     * 背景モード保存
+     */
     suspend fun setBackgroundMode(value: Int) {
-        context.settingsDataStore.edit { it[Keys.BACKGROUND_MODE] = value }
+        context.settingsDataStore.edit {
+            it[Keys.BACKGROUND_MODE] = value
+        }
     }
 
+    /*
+     * メインカラー保存
+     */
     suspend fun setMainColor(value: Int) {
-        context.settingsDataStore.edit { it[Keys.MAIN_COLOR] = value }
+        context.settingsDataStore.edit {
+            it[Keys.MAIN_COLOR] = value
+        }
     }
 
+    /*
+     * 言語設定保存
+     */
     suspend fun setLanguage(value: String) {
-        context.settingsDataStore.edit { it[Keys.LANGUAGE] = value }
+        context.settingsDataStore.edit {
+            it[Keys.LANGUAGE] = value
+        }
     }
 }

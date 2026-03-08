@@ -4,7 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +22,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,8 +62,32 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/*
+ * ChatScreen.kt
+ *
+ * 日記をチャット形式で記録する画面
+ *
+ * 主な機能
+ * ・メッセージ表示
+ * ・メッセージ送信
+ * ・メッセージ編集
+ * ・メッセージ削除
+ * ・その日のメッセージ全削除
+ * ・最新メッセージへ自動スクロール
+ */
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
+/*
+ * ChatScreen
+ *
+ * チャット日記のメインUI
+ *
+ * date          : 表示する日付
+ * onSearchClick : 検索ボタン押下
+ * app           : Application（DB / DataStoreアクセス）
+ * backStackEntry: Navigationの状態
+ * languageCode  : 言語設定
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
@@ -75,6 +96,12 @@ fun ChatScreen(
     app: MotionDialyApplication,
     backStackEntry: NavBackStackEntry,
     languageCode: String,
+    /*
+     * ChatViewModel
+     *
+     * 日付ごとにViewModelを分けるため
+     * key = "chat_$date" を使用
+     */
     viewModel: ChatViewModel = viewModel(
         key = "chat_$date",
         viewModelStoreOwner = backStackEntry,
@@ -82,13 +109,23 @@ fun ChatScreen(
     )
 ) {
     val messages by viewModel.messages.collectAsState()
+
+// 長押しされたメッセージ
     var selectedMessage by remember { mutableStateOf<DiaryMessage?>(null) }
+
+// 操作メニュー表示
     var showMenu by remember { mutableStateOf(false) }
 
+// メッセージリストのスクロール状態
     val listState = rememberLazyListState()
 
+// 編集対象メッセージ
     val editingMessage by viewModel.editingMessage.collectAsState()
+
+// 削除確認ダイアログ
     val showDeleteConfirm by viewModel.showDeleteConfirm.collectAsState()
+
+// 全削除確認ダイアログ
     val showDeleteAllConfirm by viewModel.showDeleteAllConfirm.collectAsState()
 
     Scaffold(
@@ -227,6 +264,15 @@ fun ChatScreen(
     }
 }
 
+/*
+ * ChatBubble
+ *
+ * チャットメッセージの吹き出しUI
+ *
+ * message      : 表示メッセージ
+ * onClick      : タップ（編集）
+ * onLongClick  : 長押し（メニュー）
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatBubble(
@@ -276,6 +322,14 @@ fun ChatBubble(
     }
 }
 
+/*
+ * ChatInputBar
+ *
+ * メッセージ入力UI
+ *
+ * ・テキスト入力
+ * ・送信ボタン
+ */
 @Composable
 private fun ChatInputBar(onSend: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
@@ -336,6 +390,11 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
     }
 }
 
+/*
+ * EditMessageModal
+ *
+ * メッセージ編集ダイアログ
+ */
 @Composable
 private fun EditMessageModal(
     message: DiaryMessage,
@@ -372,6 +431,14 @@ private fun EditMessageModal(
     )
 }
 
+/*
+ * タイムスタンプ（ミリ秒）をチャット表示用の時刻に変換する
+ *
+ * 例
+ * 1741448165123 → "21:36"
+ *
+ * timestampMs : DBに保存されているUnixTime（ミリ秒）
+ */
 private fun formatTimestamp(timestampMs: Long): String {
     return try {
         Instant.ofEpochMilli(timestampMs)

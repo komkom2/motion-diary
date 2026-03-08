@@ -55,7 +55,25 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+/*
+ * CalendarScreen.kt
+ *
+ * アプリのホーム画面となるカレンダー画面
+ *
+ * 主な機能
+ * ・月ごとのカレンダー表示
+ * ・日付タップ → その日の日記を表示
+ * ・日付長押し → 気分カラー設定
+ * ・今日の日付を枠で強調
+ * ・日本語 / 英語 表示切替
+ */
 
+/*
+ * 月タイトルのフォーマットを言語ごとに変更する
+ *
+ * 日本語: 2025年3月
+ * 英語  : March 2025
+ */
 private fun monthTitleFormatterFor(language: AppLanguage): DateTimeFormatter {
     return when (language) {
         AppLanguage.EN -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
@@ -63,6 +81,12 @@ private fun monthTitleFormatterFor(language: AppLanguage): DateTimeFormatter {
     }
 }
 
+/*
+ * 曜日表示を言語ごとに切り替える
+ *
+ * 日本語: 日 月 火 水 木 金 土
+ * 英語  : Sun Mon Tue Wed Thu Fri Sat
+ */
 private fun weekDaysFor(language: AppLanguage): List<String> {
     return when (language) {
         AppLanguage.JA -> listOf("日", "月", "火", "水", "木", "金", "土")
@@ -70,6 +94,16 @@ private fun weekDaysFor(language: AppLanguage): List<String> {
     }
 }
 
+/*
+ * CalendarScreen
+ *
+ * カレンダー画面のメインUI
+ *
+ * onDateClick   : 日付タップ時
+ * onSearchClick : 検索ボタン
+ * app           : Application (DB / DataStoreアクセス)
+ * languageCode  : 言語設定
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
@@ -79,15 +113,31 @@ fun CalendarScreen(
     languageCode: String,
     viewModel: CalendarViewModel = viewModel(factory = CalendarViewModelFactory(app))
 ) {
+// 日付ごとの気分カラー
     val emotions by viewModel.emotions.collectAsState()
+
+// アプリのメインカラー
     val mainColorInt by viewModel.mainColor.collectAsState()
+
+// Int → Color
     val mainColor = mainColorInt?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+
+// アプリインストール月
     val installYearMonthInt by viewModel.installYearMonth.collectAsState()
+
+// 言語設定
     val language = languageCode.toAppLanguage()
+
+// 月タイトルフォーマッター
     val monthFormatter = remember(language) { monthTitleFormatterFor(language) }
 
+// 気分カラー選択シート
     var showColorSheet by remember { mutableStateOf(false) }
+
+// カレンダーで選択された日付
     var selectedDate by remember { mutableIntStateOf(0) }
+
+// カラー変更対象の日付
     var selectedDateForColor by remember { mutableIntStateOf(0) }
 
     val sheetState = rememberBottomSheetScaffoldState()
@@ -95,6 +145,10 @@ fun CalendarScreen(
 
     val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
 
+    /*
+     * カレンダー下から表示される
+     * 過去日記BottomSheet
+     */
     BottomSheetScaffold(
         scaffoldState = sheetState,
         sheetPeekHeight = 0.dp,
@@ -130,6 +184,7 @@ fun CalendarScreen(
             }
             val months =
                 remember(startYmInt) { DateUtils.monthsFromInstall(startYmInt, monthsAhead = 12) }
+            /** カレンダー月リスト LazyColumnで複数月を表示 */
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -143,9 +198,14 @@ fun CalendarScreen(
                             emotions = emotions,
                             mainColor = mainColor,
                             onDateClick = { date ->
+
+                                // 選択日付
                                 selectedDate = date
+
+                                // ViewModelに通知
                                 viewModel.selectDate(date)
 
+                                // BottomSheet表示
                                 scope.launch {
                                     sheetState.bottomSheetState.expand()
                                 }
@@ -182,6 +242,15 @@ fun CalendarScreen(
     }
 }
 
+/*
+ * MonthSection
+ *
+ * 1ヶ月分のカレンダーUI
+ *
+ * yearMonth       : 表示する年月
+ * emotions        : 日付ごとの気分カラー
+ * mainColor       : 今日の枠カラー
+ */
 @Composable
 private fun MonthSection(
     yearMonth: YearMonth,
@@ -263,6 +332,15 @@ private fun MonthSection(
     }
 }
 
+/*
+ * DayCell
+ *
+ * カレンダーの1日分のセル
+ *
+ * dateInt          : 日付
+ * emotionColorInt  : 気分カラー
+ * mainColor        : 今日枠カラー
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayCell(
@@ -322,6 +400,12 @@ private fun DayCell(
     }
 }
 
+/*
+ * EmotionColorPickerSheet
+ *
+ * 日付長押し時に表示される
+ * 気分カラー選択シート
+ */
 @Composable
 private fun EmotionColorPickerSheet(
     currentColorInt: Int?,
@@ -376,6 +460,12 @@ private fun EmotionColorPickerSheet(
     }
 }
 
+/*
+ * Int日付 → LocalDate変換
+ *
+ * 例
+ * 20250308 → LocalDate
+ */
 private fun Int.toLocalDate() = com.kom2.motiondialy.util.DateUtils.run {
     this@toLocalDate.toLocalDate()
 }

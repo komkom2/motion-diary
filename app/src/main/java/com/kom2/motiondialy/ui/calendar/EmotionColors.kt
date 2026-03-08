@@ -26,5 +26,3 @@ Color(0xFFFFFACB),  // pastel yellow
 Color(0xFFFFFDE2)   // creamy light yellow
 )
 
-/** Default color for a day with no emotion set */
-val DefaultDayEmotionColor = Color(0xFFFFFFFF)
