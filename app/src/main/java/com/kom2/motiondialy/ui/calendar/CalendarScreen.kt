@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -144,6 +145,7 @@ fun CalendarScreen(
     val scope = rememberCoroutineScope()
 
     val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
+    val datesWithMessages by viewModel.datesWithMessages.collectAsState()
 
     /*
      * カレンダー下から表示される
@@ -196,6 +198,7 @@ fun CalendarScreen(
                             monthFormatter = monthFormatter,
                             language = language,
                             emotions = emotions,
+                            datesWithMessages = datesWithMessages,
                             mainColor = mainColor,
                             onDateClick = { date ->
 
@@ -257,6 +260,7 @@ private fun MonthSection(
     monthFormatter: DateTimeFormatter,
     language: AppLanguage,
     emotions: Map<Int, Int>,
+    datesWithMessages: Set<Int>,
     mainColor: Color,
     onDateClick: (Int) -> Unit,
     onDateLongClick: (Int) -> Unit
@@ -320,6 +324,7 @@ private fun MonthSection(
                         DayCell(
                             dateInt = cell,
                             emotionColorInt = cell?.let { emotions[it] },
+                            hasChatHistory = cell?.let { it in datesWithMessages } == true,
                             mainColor = mainColor,
                             modifier = Modifier.weight(1f),
                             onClick = { cell?.let { onDateClick(it) } },
@@ -346,6 +351,7 @@ private fun MonthSection(
 private fun DayCell(
     dateInt: Int?,
     emotionColorInt: Int?,
+    hasChatHistory: Boolean,
     mainColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -388,14 +394,28 @@ private fun DayCell(
             .padding(4.dp)
     ) {
         if (dayOfMonth != null) {
-            Text(
-                text = dayOfMonth.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = textColor,
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 4.dp, top = 2.dp)
-            )
+                    .padding(start = 4.dp, top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = dayOfMonth.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor
+                )
+                if (hasChatHistory) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Has chat history",
+                        tint = textColor,
+                        modifier = Modifier
+                            .padding(start = 2.dp)
+                            .size(12.dp)
+                    )
+                }
+            }
         }
     }
 }

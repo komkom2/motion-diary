@@ -29,6 +29,12 @@ class DiaryRepository(
         messageDao.getMessagesByDate(date)
 
     /**
+     * メッセージが存在する日付一覧を取得する
+     */
+    fun getDatesWithMessages(): Flow<List<Int>> =
+        messageDao.getDatesWithMessages()
+
+    /**
      * 新しいメッセージを保存する
      *
      * @return 保存されたレコードのID

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 /*
@@ -50,6 +51,18 @@ class CalendarViewModel(
 
     // UIから参照する感情カラーマップ
     val emotions: StateFlow<Map<Int, Int>> = emotionsMap.asStateFlow()
+
+    /*
+     * メッセージ履歴がある日付セット
+     */
+    val datesWithMessages: StateFlow<Set<Int>> =
+        diaryRepository.getDatesWithMessages()
+            .map { it.toSet() }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                emptySet()
+            )
 
     /*
      * アプリのメインカラー

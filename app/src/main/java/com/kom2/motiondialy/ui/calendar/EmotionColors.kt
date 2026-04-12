@@ -5,24 +5,18 @@ import androidx.compose.ui.graphics.Color
 /** Blue (hue ~210) to orange (hue ~30) gradient colors for emotion picker. */
 val EmotionGradientColors = listOf(
 
-// 🌊 Blue
-Color(0xFF5C90D1),  // blue
-Color(0xFF92A5E8),  // soft sky blue
+    // 🌊 Blue
+    Color(0xFFBCDDFF),
 
-// 💜 Purple
-Color(0xFFC9B9FF),  // lavender
-Color(0xFFE4C0FE),  // soft lilac
+    // 💜 Purple
+    Color(0xFFDBDBFF),
 
-// 🌸 Pink
-Color(0xFFFFC8FC),  // pastel pink
-Color(0xFFFFCCDA),  // blush pink
+    // 🍊 Orange（ピーチ寄り）
+    Color(0xFFFFE8D1),
 
-// 🍊 Orange
-Color(0xFFFFD0B1),  // peach
-Color(0xFFFFE4BE),  // soft apricot
+    // 🌼 Yellow
+    Color(0xFFFFFFD6),
 
-// 🌼 Yellow
-Color(0xFFFFFACB),  // pastel yellow
-Color(0xFFFFFDE2)   // creamy light yellow
+    // 🌿 Green
+    Color(0xFFEAFFD6)
 )
-

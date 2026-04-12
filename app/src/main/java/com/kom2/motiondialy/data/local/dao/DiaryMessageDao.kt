@@ -31,6 +31,14 @@ interface DiaryMessageDao {
     fun getMessagesByDate(date: Int): Flow<List<DiaryMessage>>
 
     /**
+     * メッセージが1件以上ある日付一覧を取得する
+     *
+     * カレンダー上で「履歴あり」表示に使用する。
+     */
+    @Query("SELECT DISTINCT date FROM diary_messages")
+    fun getDatesWithMessages(): Flow<List<Int>>
+
+    /**
      * メッセージをデータベースへ保存する
      *
      * 同じIDのデータが存在する場合は上書きされる。
