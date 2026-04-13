@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -50,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
@@ -110,11 +113,8 @@ fun ChatScreen(
 ) {
     val messages by viewModel.messages.collectAsState()
 
-// 長押しされたメッセージ
+// 長押しでメニュー表示中のメッセージ
     var selectedMessage by remember { mutableStateOf<DiaryMessage?>(null) }
-
-// 操作メニュー表示
-    var showMenu by remember { mutableStateOf(false) }
 
 // メッセージリストのスクロール状態
     val listState = rememberLazyListState()
@@ -143,34 +143,50 @@ fun ChatScreen(
             )
         }
     ) { padding ->
-        Column(
-            Modifier
+        Box(
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) {
+                    selectedMessage = null
+                }
         ) {
-
-            LaunchedEffect(messages.size) {
-                if (messages.isNotEmpty()) {
-                    listState.animateScrollToItem(messages.lastIndex)
+            Column(Modifier.fillMaxSize()) {
+                LaunchedEffect(messages.size) {
+                    if (messages.isNotEmpty()) {
+                        listState.animateScrollToItem(messages.lastIndex)
+                    }
                 }
-            }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            ) {
-                items(messages, key = { it.id }) { msg ->
-                    ChatBubble(
-                        message = msg,
-                        onClick = { viewModel.startEdit(msg) },
-                        onLongClick = {
-                            selectedMessage = msg
-                            showMenu = true
-                        }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    items(messages, key = { it.id }) { msg ->
+                        ChatBubble(
+                            message = msg,
+                            showActionMenu = selectedMessage?.id == msg.id,
+                            onTap = { selectedMessage = null },
+                            onEditClick = {
+                                selectedMessage = null
+                                viewModel.startEdit(msg)
+                            },
+                            onDeleteClick = {
+                                selectedMessage = null
+                                viewModel.requestDelete(msg)
+                            },
+                            onLongClick = {
+                                selectedMessage = msg
+                            }
+                        )
+                    }
                 }
+
+                ChatInputBar(onSend = { text -> viewModel.sendMessage(text) })
             }
-            ChatInputBar(onSend = { text -> viewModel.sendMessage(text) })
         }
     }
 
@@ -220,48 +236,6 @@ fun ChatScreen(
         )
     }
 
-    selectedMessage?.let { msg ->
-        if (showMenu) {
-            AlertDialog(
-                onDismissRequest = { showMenu = false },
-                title = { Text("操作") },
-                text = { Text("このメッセージをどうしますか？") },
-                confirmButton = {
-
-                    Row {
-
-                        TextButton(
-                            onClick = {
-                                showMenu = false
-                                viewModel.startEdit(msg)
-                            }
-                        ) {
-                            Text("編集")
-                        }
-
-                        Spacer(Modifier.width(8.dp))
-
-                        TextButton(
-                            onClick = {
-                                showMenu = false
-                                viewModel.requestDelete(msg)
-                            }
-                        ) {
-                            Text(
-                                "削除",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showMenu = false }) {
-                        Text("キャンセル")
-                    }
-                }
-            )
-        }
-    }
 }
 
 /*
@@ -277,7 +251,10 @@ fun ChatScreen(
 @Composable
 fun ChatBubble(
     message: DiaryMessage,
-    onClick: () -> Unit,
+    showActionMenu: Boolean,
+    onTap: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -306,18 +283,63 @@ fun ChatBubble(
             modifier = Modifier.padding(end = 6.dp, bottom = 4.dp)
         )
 
-        Box(
-            modifier = Modifier
-                .widthIn(max = screenWidth * 0.8f) // ← 最大80%
-                .clip(RoundedCornerShape(16.dp))
-                .background(bubbleColor)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(12.dp)
-        ) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium
-            )
+        Column(horizontalAlignment = Alignment.End) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = screenWidth * 0.8f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(bubbleColor)
+                    .combinedClickable(
+                        onClick = onTap,
+                        onLongClick = onLongClick
+                    )
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            if (showActionMenu) {
+                Surface(
+                    modifier = Modifier
+                        .padding(top = 4.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp,
+                    shadowElevation = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            modifier = Modifier.size(30.dp),
+                            onClick = onEditClick
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "編集",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        IconButton(
+                            modifier = Modifier.size(30.dp),
+                            onClick = onDeleteClick
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "削除",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

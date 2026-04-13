@@ -1,20 +1,28 @@
 package com.kom2.motiondialy.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -23,176 +31,147 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
 import com.kom2.motiondialy.util.AppLanguage
 import com.kom2.motiondialy.util.toAppLanguage
-/*
- * SettingsScreen.kt
- *
- * アプリの設定画面
- *
- * 主な機能
- * ・テーマカラー変更画面への遷移
- * ・アプリの言語切り替え（日本語 / 英語）
- */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-
-    // カラー変更画面へ遷移する処理
-    onColorChangeClick: () -> Unit,
-
-    // 前の画面へ戻る処理
     onNavigateBack: () -> Unit,
-
-    // Applicationクラス（DataStore / Databaseアクセス用）
     app: MotionDialyApplication,
-
-    // 現在の言語コード
     languageCode: String,
-
-    // Settings用ViewModel
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory(app))
 ) {
-
-    // 言語コードをAppLanguage enumへ変換
     val lang = languageCode.toAppLanguage()
-
-    // 現在保存されている言語設定
+    val currentBackground by viewModel.backgroundMode.collectAsState()
+    val currentMainColor by viewModel.mainColor.collectAsState()
     val currentLanguage by viewModel.language.collectAsState()
+    var showAccentDialog by remember { mutableStateOf(false) }
 
-    // 言語選択ダイアログ表示フラグ
-    var showLanguageDialog by remember { mutableStateOf(false) }
+    val accentColors = listOf(
+        Color(0xFFEF5350), Color(0xFFEC407A), Color(0xFFAB47BC), Color(0xFF7E57C2),
+        Color(0xFF5C6BC0), Color(0xFF42A5F5), Color(0xFF29B6F6), Color(0xFF26C6DA),
+        Color(0xFF26A69A), Color(0xFF66BB6A), Color(0xFF9CCC65), Color(0xFFD4E157),
+        Color(0xFFFFCA28), Color(0xFFFFA726), Color(0xFFFF7043), Color(0xFF8D6E63),
+        Color(0xFFB0BEC5)
+    )
 
     Scaffold(
-
-        // 上部のアプリバー
         topBar = {
             TopAppBar(
-
-                // タイトル（言語によって切替）
                 title = { Text(if (lang == AppLanguage.JA) "設定" else "Settings") },
-
-                // 戻るボタン
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
         }
     ) { padding ->
-
-        // 設定項目リスト
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(if (lang == AppLanguage.JA) "背景色" else "Background")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = (currentBackground ?: 0) == 0,
+                        onClick = { viewModel.setBackgroundMode(0) },
+                        label = { Text(if (lang == AppLanguage.JA) "白" else "White") }
+                    )
+                    FilterChip(
+                        selected = (currentBackground ?: 0) == 1,
+                        onClick = { viewModel.setBackgroundMode(1) },
+                        label = { Text(if (lang == AppLanguage.JA) "黒" else "Black") }
+                    )
+                }
+            }
 
-            /*
-             * カラー変更メニュー
-             * タップするとColorChangeScreenへ遷移
-             */
-            ListItem(
-                headlineContent = {
-                    Text(if (lang == AppLanguage.JA) "カラー変更" else "Color")
-                },
-                leadingContent = {
-                    Icon(Icons.Default.Palette, contentDescription = null)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onColorChangeClick)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(if (lang == AppLanguage.JA) "テーマカラー" else "Theme Color")
+                Button(onClick = { showAccentDialog = true }) {
+                    Text(if (lang == AppLanguage.JA) "カラーを選択" else "Choose color")
+                }
+            }
 
-            /*
-             * 言語切り替えメニュー
-             * タップすると言語選択ダイアログを表示
-             */
-            ListItem(
-                headlineContent = {
-                    Text(if (lang == AppLanguage.JA) "言語切り替え" else "Language")
-                },
-
-                // 現在選択されている言語を表示
-                supportingContent = {
-                    val current = currentLanguage.toAppLanguage()
-                    Text(if (current == AppLanguage.JA) "日本語" else "English")
-                },
-
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showLanguageDialog = true }
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(if (lang == AppLanguage.JA) "言語" else "Language")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = currentLanguage.toAppLanguage() == AppLanguage.JA,
+                        onClick = { viewModel.setLanguage(AppLanguage.JA.code) },
+                        label = { Text("日本語") }
+                    )
+                    FilterChip(
+                        selected = currentLanguage.toAppLanguage() == AppLanguage.EN,
+                        onClick = { viewModel.setLanguage(AppLanguage.EN.code) },
+                        label = { Text("English") }
+                    )
+                }
+            }
         }
     }
 
-    /*
-     * 言語選択ダイアログ
-     */
-    if (showLanguageDialog) {
+    if (showAccentDialog) {
         AlertDialog(
-
-            // ダイアログ外タップで閉じる
-            onDismissRequest = { showLanguageDialog = false },
-
-            // タイトル
-            title = { Text(if (lang == AppLanguage.JA) "言語" else "Language") },
-
+            onDismissRequest = { showAccentDialog = false },
+            title = { Text(if (lang == AppLanguage.JA) "テーマカラー" else "Theme Color") },
             text = {
-
-                Column {
-
-                    /*
-                     * 日本語選択
-                     */
-                    ListItem(
-                        headlineContent = { Text("日本語") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-
-                                // 言語を日本語に変更
-                                viewModel.setLanguage(AppLanguage.JA.code)
-
-                                // ダイアログ閉じる
-                                showLanguageDialog = false
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(accentColors) { color ->
+                        val colorInt = color.toArgb()
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .clickable {
+                                    viewModel.setMainColor(colorInt)
+                                    showAccentDialog = false
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (currentMainColor == colorInt) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.45f))
+                                )
                             }
-                    )
-
-                    /*
-                     * 英語選択
-                     */
-                    ListItem(
-                        headlineContent = { Text("English") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-
-                                // 言語を英語に変更
-                                viewModel.setLanguage(AppLanguage.EN.code)
-
-                                // ダイアログ閉じる
-                                showLanguageDialog = false
-                            }
-                    )
+                        }
+                    }
                 }
             },
-
-            // 閉じるボタン
             confirmButton = {
-                TextButton(onClick = { showLanguageDialog = false }) {
+                TextButton(onClick = { showAccentDialog = false }) {
                     Text(if (lang == AppLanguage.JA) "閉じる" else "Close")
                 }
             },
-
             dismissButton = null
         )
     }

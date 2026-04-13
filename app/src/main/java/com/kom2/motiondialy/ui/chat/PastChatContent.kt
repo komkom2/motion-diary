@@ -86,7 +86,10 @@ fun PastChatContent(
 
                     ChatBubble(
                         message = msg,
-                        onClick = {},      // タップ時処理（現在未使用）
+                        showActionMenu = false,
+                        onTap = {},
+                        onEditClick = {},
+                        onDeleteClick = {},
                         onLongClick = {}   // 長押し処理（現在未使用）
                     )
                 }

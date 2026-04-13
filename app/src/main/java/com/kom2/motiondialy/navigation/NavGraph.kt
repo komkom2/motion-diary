@@ -270,12 +270,6 @@ fun MotionDialyNavGraph(
             composable(Routes.SETTINGS) {
 
                 SettingsScreen(
-
-                    // カラー変更画面へ遷移
-                    onColorChangeClick = {
-                        navController.navigate(Routes.COLOR_CHANGE)
-                    },
-
                     // 戻る
                     onNavigateBack = {
                         navController.popBackStack()
