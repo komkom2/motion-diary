@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  * カレンダー画面で使用するViewModel
  *
  * 主な役割
- * ・日付ごとの感情カラー管理
+ * ・日付ごとの気分（猫画像インデックス）管理
  * ・選択された日付のメッセージ取得
  * ・設定データ（メインカラー / 言語 / インストール月）の取得
  */
@@ -40,16 +40,15 @@ class CalendarViewModel(
 ) : ViewModel() {
 
     /*
-     * 日付ごとの感情カラーを保持するMap
-     * key   : 日付 (Int)
-     * value : カラー (Int)
+     * 日付ごとの気分インデックス（0..4）を保持する Map
+     * key: 日付、value: NekoEmotionImages.orderedResIds のインデックス
      */
     private val emotionsMap = MutableStateFlow<Map<Int, Int>>(emptyMap())
 
     // カレンダーで選択された日付
     private val selectedDate = MutableStateFlow<Int?>(null)
 
-    // UIから参照する感情カラーマップ
+    /** 日付 → 気分インデックス（不正な旧データは無視） */
     val emotions: StateFlow<Map<Int, Int>> = emotionsMap.asStateFlow()
 
     /*
@@ -95,7 +94,7 @@ class CalendarViewModel(
 
     /*
      * 初期化処理
-     * DBからすべての感情カラーを取得してMapへ変換
+     * DBからすべての気分を取得して Map へ（0..4 以外は旧カラー保存などのため除外）
      */
     init {
         viewModelScope.launch {
@@ -103,29 +102,32 @@ class CalendarViewModel(
             // DBのDayEmotion一覧を監視
             diaryRepository.getAllEmotions().collect { list ->
 
-                // List → Map(日付 → カラー)へ変換
-                emotionsMap.value = list.associate { it.date to it.colorInt }
+                val maxIndex = NekoEmotionImages.count - 1
+                emotionsMap.value = list
+                    .filter { it.colorInt in 0..maxIndex }
+                    .associate { it.date to it.colorInt }
             }
         }
     }
 
-    /*
-     * 日付の感情カラー保存
+    /**
+     * 日付の気分（画像インデックス 0..4）を保存
      */
-    fun saveEmotion(date: Int, colorInt: Int) {
+    fun saveEmotion(date: Int, emotionIndex: Int) {
         viewModelScope.launch {
-
+            val maxIndex = NekoEmotionImages.count - 1
+            if (emotionIndex !in 0..maxIndex) return@launch
             diaryRepository.saveEmotion(
                 DayEmotion(
                     date = date,
-                    colorInt = colorInt
+                    colorInt = emotionIndex
                 )
             )
         }
     }
 
     /*
-     * 日付の感情カラー削除
+     * 日付の気分削除
      */
     fun clearEmotion(date: Int) {
         viewModelScope.launch {

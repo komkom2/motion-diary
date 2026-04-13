@@ -5,8 +5,9 @@ import androidx.room.PrimaryKey
 /**
  * DayEmotion
  *
- * 日付ごとの感情カラーを保存するデータクラス（Room Entity）
- * 「その日の気分カラー」を1日につき1つ保存するためのテーブル。
+ * 日付ごとの気分（猫画像の種類インデックス）を保存する Room Entity。
+ * [colorInt] カラム名は互換のため維持し、0..4 のインデックス
+ * （sad, angry, normal, content, happy の順）を保存する。
  */
 @Entity(tableName = "day_emotions")
 data class DayEmotion(
@@ -23,11 +24,7 @@ data class DayEmotion(
     val date: Int,
 
     /**
-     * 感情カラー
-     *
-     * AndroidのColorをInt形式で保存
-     * 例:
-     * Color.Blue.toArgb()
+     * 気分画像のインデックス（0: sad … 4: happy）
      */
     val colorInt: Int
 )

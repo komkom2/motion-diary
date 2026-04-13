@@ -1,6 +1,7 @@
 package com.kom2.motiondialy.ui.calendar
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
@@ -15,10 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -44,7 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kom2.motiondialy.MotionDialyApplication
@@ -64,7 +67,7 @@ import java.util.Locale
  * 主な機能
  * ・月ごとのカレンダー表示
  * ・日付タップ → その日の日記を表示
- * ・日付長押し → 気分カラー設定
+ * ・日付長押し → 気分（猫画像）設定
  * ・今日の日付を枠で強調
  * ・日本語 / 英語 表示切替
  */
@@ -114,7 +117,7 @@ fun CalendarScreen(
     languageCode: String,
     viewModel: CalendarViewModel = viewModel(factory = CalendarViewModelFactory(app))
 ) {
-// 日付ごとの気分カラー
+// 日付ごとの気分インデックス（0..4）
     val emotions by viewModel.emotions.collectAsState()
 
 // アプリのメインカラー
@@ -132,13 +135,13 @@ fun CalendarScreen(
 // 月タイトルフォーマッター
     val monthFormatter = remember(language) { monthTitleFormatterFor(language) }
 
-// 気分カラー選択シート
+// 気分画像選択シート
     var showColorSheet by remember { mutableStateOf(false) }
 
 // カレンダーで選択された日付
     var selectedDate by remember { mutableIntStateOf(0) }
 
-// カラー変更対象の日付
+// 気分変更対象の日付
     var selectedDateForColor by remember { mutableIntStateOf(0) }
 
     val sheetState = rememberBottomSheetScaffoldState()
@@ -230,10 +233,10 @@ fun CalendarScreen(
             onDismissRequest = { showColorSheet = false },
             sheetState = sheetState
         ) {
-            EmotionColorPickerSheet(
-                currentColorInt = emotions[selectedDateForColor],
-                onColorSelected = { colorInt ->
-                    viewModel.saveEmotion(selectedDateForColor, colorInt)
+            EmotionImagePickerSheet(
+                currentEmotionIndex = emotions[selectedDateForColor],
+                onEmotionSelected = { index ->
+                    viewModel.saveEmotion(selectedDateForColor, index)
                     showColorSheet = false
                 },
                 onClear = {
@@ -251,7 +254,7 @@ fun CalendarScreen(
  * 1ヶ月分のカレンダーUI
  *
  * yearMonth       : 表示する年月
- * emotions        : 日付ごとの気分カラー
+ * emotions        : 日付ごとの気分インデックス
  * mainColor       : 今日の枠カラー
  */
 @Composable
@@ -323,7 +326,7 @@ private fun MonthSection(
                     rowCells.forEach { cell ->
                         DayCell(
                             dateInt = cell,
-                            emotionColorInt = cell?.let { emotions[it] },
+                            emotionIndex = cell?.let { emotions[it] },
                             hasChatHistory = cell?.let { it in datesWithMessages } == true,
                             mainColor = mainColor,
                             modifier = Modifier.weight(1f),
@@ -343,14 +346,14 @@ private fun MonthSection(
  * カレンダーの1日分のセル
  *
  * dateInt          : 日付
- * emotionColorInt  : 気分カラー
+ * emotionIndex     : 気分画像インデックス（0..4）、未設定は null
  * mainColor        : 今日枠カラー
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayCell(
     dateInt: Int?,
-    emotionColorInt: Int?,
+    emotionIndex: Int?,
     hasChatHistory: Boolean,
     mainColor: Color,
     modifier: Modifier = Modifier,
@@ -359,19 +362,13 @@ private fun DayCell(
 ) {
     val bgColor = if (dateInt == null) {
         Color.Transparent
-        //MaterialTheme.colorScheme.background
     } else {
-        emotionColorInt?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+        MaterialTheme.colorScheme.background
     }
     val dayOfMonth = dateInt?.toLocalDate()?.dayOfMonth
     val isToday = dateInt?.let { DateUtils.isToday(it) } == true
 
-    val textColor =
-        if (emotionColorInt != null) {
-            Color.Black
-        } else {
-            MaterialTheme.colorScheme.onBackground
-        }
+    val textColor = MaterialTheme.colorScheme.onBackground
 
     Box(
         modifier = modifier
@@ -416,20 +413,33 @@ private fun DayCell(
                     )
                 }
             }
+            emotionIndex?.let { idx ->
+                if (idx in NekoEmotionImages.orderedResIds.indices) {
+                    Image(
+                        painter = painterResource(NekoEmotionImages.orderedResIds[idx]),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 2.dp)
+                            .size(28.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
         }
     }
 }
 
 /*
- * EmotionColorPickerSheet
+ * EmotionImagePickerSheet
  *
- * 日付長押し時に表示される
- * 気分カラー選択シート
+ * 日付長押し時に表示される気分画像選択シート
+ * 並び: sad, angry, normal, content, happy
  */
 @Composable
-private fun EmotionColorPickerSheet(
-    currentColorInt: Int?,
-    onColorSelected: (Int) -> Unit,
+private fun EmotionImagePickerSheet(
+    currentEmotionIndex: Int?,
+    onEmotionSelected: (Int) -> Unit,
     onClear: () -> Unit
 ) {
     Column(
@@ -446,26 +456,33 @@ private fun EmotionColorPickerSheet(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             state = rememberLazyListState()
         ) {
-            items(EmotionGradientColors.size) { index ->
-                val color = EmotionGradientColors[index]
-                val colorInt = color.toArgb()
-                val selected = currentColorInt == colorInt
+            items(NekoEmotionImages.count) { index ->
+                val resId = NekoEmotionImages.orderedResIds[index]
+                val selected = currentEmotionIndex == index
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                        .clickable { onColorSelected(colorInt) },
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(
+                            width = if (selected) 3.dp else 1.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            },
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable { onEmotionSelected(index) },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (selected) {
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.5f))
-                        )
-                    }
+                    Image(
+                        painter = painterResource(resId),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(6.dp),
+                        contentScale = ContentScale.Fit
+                    )
                 }
             }
         }
