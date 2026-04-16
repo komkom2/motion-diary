@@ -5,14 +5,16 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val appName = "MotionDiary"
+
 android {
-    namespace = "com.kom2.motiondialy"
+    namespace = "com.kom2.motiondiary"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.kom2.motiondialy"
+        applicationId = "com.kom2.motiondiary"
         minSdk = 30
         targetSdk = 36
         versionCode = 1
@@ -22,14 +24,35 @@ android {
     }
 
     buildTypes {
+        debug {
+            resValue("string", "app_name", "【dev】$appName")
+        }
+
+        create("staging") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("debug")
+
+            resValue("string", "app_name", "【stag】$appName")
+        }
+
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            resValue("string", "app_name", appName)
         }
+
+//        release {
+//            isMinifyEnabled = false
+//            proguardFiles(
+//                getDefaultProguardFile("proguard-android-optimize.txt"),
+//                "proguard-rules.pro"
+//            )
+//        }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

@@ -7,9 +7,9 @@
 <img src="https://github.com/user-attachments/assets/1d03ceff-8908-47f4-bb44-a879d2881af3" width="200" />
 <img src="https://github.com/user-attachments/assets/d5dd2c10-8d61-4e7c-b018-073d2d658f9a" width="200" />
 
-# MotionDialy
+# MotionDiary
 
-MotionDialy は、日々の出来事や気分をシンプルに記録できるアプリです。  
+MotionDiary は、日々の出来事や気分をシンプルに記録できるアプリです。  
 チャット形式で日記を残すことができ、カレンダーにその日の感情を色で残すことができます。
 
 「気軽に一言から続けられる日記」をコンセプトに、  
