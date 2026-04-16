@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,7 +111,6 @@ private fun weekDaysFor(language: AppLanguage): List<String> {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
-    onDateClick: (date: Int) -> Unit,
     onSearchClick: () -> Unit,
     app: MotionDiaryApplication,
     languageCode: String,
@@ -147,6 +148,7 @@ fun CalendarScreen(
 
     val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
     val datesWithMessages by viewModel.datesWithMessages.collectAsState()
+    val monthlyReflectionCard by viewModel.monthlyReflectionCard.collectAsState()
 
     /*
      * カレンダー下から表示される
@@ -177,6 +179,33 @@ fun CalendarScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            monthlyReflectionCard?.let { card ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(
+                            text = card.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = card.comment,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                }
             }
 
             val startYmInt = run {
@@ -226,10 +255,10 @@ fun CalendarScreen(
     }
 
     if (showColorSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val modalSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showColorSheet = false },
-            sheetState = sheetState
+            sheetState = modalSheetState
         ) {
             EmotionImagePickerSheet(
                 currentEmotionIndex = emotions[selectedDateForColor],

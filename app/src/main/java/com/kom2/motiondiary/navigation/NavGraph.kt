@@ -1,13 +1,6 @@
 package com.kom2.motiondiary.navigation
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -21,17 +14,6 @@ import com.kom2.motiondiary.ui.chat.ChatScreen
 import com.kom2.motiondiary.ui.settings.ColorChangeScreen
 import com.kom2.motiondiary.ui.settings.SettingsScreen
 import com.kom2.motiondiary.util.DateUtils
-
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kom2.motiondiary.ui.calendar.CalendarViewModel
-import com.kom2.motiondiary.ui.calendar.CalendarViewModelFactory
-import com.kom2.motiondiary.ui.chat.PastChatContent
-import kotlinx.coroutines.launch
 /*
  * NavGraph.kt
  *
@@ -85,7 +67,6 @@ object Routes {
 
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun MotionDiaryNavGraph(
 
     // 画面遷移を管理するコントローラー
@@ -102,88 +83,18 @@ fun MotionDiaryNavGraph(
     // 言語設定
     languageCode: String = "ja"
 ) {
-
     /*
-     * カレンダーで選択された日付
-     * null の場合はボトムシート非表示
-     */
-    var selectedDate by remember { mutableStateOf<Int?>(null) }
-
-    // BottomSheetの状態管理
-    val scaffoldState = rememberBottomSheetScaffoldState()
-
-    // CoroutineScope（BottomSheet操作用）
-    val scope = rememberCoroutineScope()
-
-
-
-
-    /*
-     * カレンダー用ViewModel
-     * 選択された日付の日記を取得する
-     */
-    val viewModel: CalendarViewModel = viewModel(
-        factory = CalendarViewModelFactory(app)
-    )
-
-    /*
-     * 選択された日付のメッセージ一覧
-     */
-    val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
-
-
-
-
-    /*
-     * BottomSheetScaffold
+     * NavHost
      *
-     * カレンダー画面の下から
-     * 「過去日記」を表示するためのボトムシート
+     * アプリ内の画面遷移を定義する場所
      */
-    BottomSheetScaffold(
+    NavHost(
+        navController = navController,
+        modifier = modifier,
 
-        scaffoldState = scaffoldState,
-
-        // 最初はボトムシートを非表示
-        sheetPeekHeight = 0.dp,
-
-        sheetContent = {
-
-            // 日付が選択されている場合のみ表示
-            if (selectedDate != null) {
-
-                /*
-                 * 過去日記表示UI
-                 */
-                PastChatContent(
-                    date = selectedDate!!,
-                    messages = pastMessages,
-                    app = app,
-                    languageCode = languageCode
-                )
-
-            } else {
-
-                // 空コンテンツ
-                Spacer(modifier = Modifier.height(1.dp))
-            }
-        },
+        // アプリ起動時の最初の画面
+        startDestination = Routes.CALENDAR
     ) {
-
-
-
-
-        /*
-         * NavHost
-         *
-         * アプリ内の画面遷移を定義する場所
-         */
-        NavHost(
-            navController = navController,
-
-            // アプリ起動時の最初の画面
-            startDestination = Routes.CALENDAR
-        ) {
 
 
 
@@ -196,32 +107,6 @@ fun MotionDiaryNavGraph(
             composable(Routes.CALENDAR) {
 
                 CalendarScreen(
-
-                    /*
-                     * 日付がタップされたとき
-                     */
-                    onDateClick = { date ->
-
-                        // 今日の日付ならチャット画面へ
-                        if (date == DateUtils.todayAsInt()) {
-
-                            navController.navigate(Routes.chat(date))
-
-                        } else {
-
-                            // 過去日付ならボトムシート表示
-                            selectedDate = date
-
-                            // ViewModelに選択日付を通知
-                            viewModel.selectDate(date)
-
-                            // BottomSheetを展開
-                            scope.launch {
-                                scaffoldState.bottomSheetState.expand()
-                            }
-                        }
-                    },
-
                     onSearchClick = onSearchClick,
 
                     app = app,
@@ -303,6 +188,5 @@ fun MotionDiaryNavGraph(
                     languageCode = languageCode
                 )
             }
-        }
     }
 }

@@ -2,8 +2,10 @@ package com.kom2.motiondiary.data.repository
 
 import com.kom2.motiondiary.data.local.dao.DayEmotionDao
 import com.kom2.motiondiary.data.local.dao.DiaryMessageDao
+import com.kom2.motiondiary.data.local.dao.MonthlyReflectionDao
 import com.kom2.motiondiary.data.local.entity.DayEmotion
 import com.kom2.motiondiary.data.local.entity.DiaryMessage
+import com.kom2.motiondiary.data.local.entity.MonthlyReflection
 import kotlinx.coroutines.flow.Flow
 /**
  * DiaryRepository
@@ -17,7 +19,10 @@ class DiaryRepository(
     private val messageDao: DiaryMessageDao,
 
     // 日付ごとの感情データ操作用DAO
-    private val emotionDao: DayEmotionDao
+    private val emotionDao: DayEmotionDao,
+
+    // 月次振り返り保存用DAO
+    private val monthlyReflectionDao: MonthlyReflectionDao
 ) {
 
     /**
@@ -76,6 +81,25 @@ class DiaryRepository(
      */
     fun getAllEmotions(): Flow<List<DayEmotion>> =
         emotionDao.getAll()
+
+    /**
+     * 指定年月の月次コメントを取得する
+     */
+    fun getMonthlyReflection(yearMonth: Int): Flow<MonthlyReflection?> =
+        monthlyReflectionDao.getByYearMonth(yearMonth)
+
+    /**
+     * 指定年月の月次コメントを単発で取得する
+     */
+    suspend fun findMonthlyReflection(yearMonth: Int): MonthlyReflection? =
+        monthlyReflectionDao.findByYearMonth(yearMonth)
+
+    /**
+     * 月次コメントを保存する
+     */
+    suspend fun saveMonthlyReflection(reflection: MonthlyReflection) {
+        monthlyReflectionDao.insert(reflection)
+    }
 
     /**
      * 感情データを保存する

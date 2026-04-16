@@ -245,7 +245,8 @@ class ChatViewModelFactory(
         // DiaryRepository生成
         val diaryRepo = DiaryRepository(
             app.database.diaryMessageDao(),
-            app.database.dayEmotionDao()
+            app.database.dayEmotionDao(),
+            app.database.monthlyReflectionDao()
         )
 
         // ViewModel生成

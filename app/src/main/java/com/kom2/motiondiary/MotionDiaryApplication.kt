@@ -31,6 +31,7 @@ class MotionDiaryApplication : Application() {
             AppDatabase::class.java,
             "motion_diary_db" // データベース名
         )
+            .addMigrations(AppDatabase.MIGRATION_1_2)
             // スキーマ変更時に既存DBを削除して作り直す（開発用）
             .fallbackToDestructiveMigration()
             .build()

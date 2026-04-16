@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity() {
                 val diaryRepository = remember(app) {
                     DiaryRepository(
                         app.database.diaryMessageDao(),
-                        app.database.dayEmotionDao()
+                        app.database.dayEmotionDao(),
+                        app.database.monthlyReflectionDao()
                     )
                 }
 

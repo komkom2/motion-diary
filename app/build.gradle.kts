@@ -20,6 +20,12 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        buildConfigField(
+            "String",
+            "MONTHLY_REFLECTION_BASE_URL",
+            "\"https://YOUR_REGION-YOUR_PROJECT.cloudfunctions.net/\""
+        )
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -62,6 +68,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 /**
@@ -122,6 +129,11 @@ dependencies {
 
     // ComposeでViewModelを扱うためのライブラリ
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+    // Retrofit HTTPクライアント
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.gson)
 
     // ---------- テスト関連 ----------
 

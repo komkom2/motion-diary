@@ -6,9 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.kom2.motiondiary.MotionDiaryApplication
 import com.kom2.motiondiary.data.local.entity.DayEmotion
 import com.kom2.motiondiary.data.local.entity.DiaryMessage
+import com.kom2.motiondiary.data.local.entity.MonthlyReflection
 import com.kom2.motiondiary.data.repository.DiaryRepository
 import com.kom2.motiondiary.data.repository.SettingsRepository
+import com.kom2.motiondiary.monthly.MonthlyMoodAnalytics
+import com.kom2.motiondiary.monthly.MonthlyReflectionCard
+import com.kom2.motiondiary.monthly.MonthlyReflectionPromptBuilder
+import com.kom2.motiondiary.monthly.MonthlyReflectionService
+import com.kom2.motiondiary.util.DateUtils
+import com.kom2.motiondiary.util.DateUtils.toInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.YearMonth
 /*
  * CalendarViewModel.kt
  *
@@ -35,9 +44,15 @@ class CalendarViewModel(
     private val diaryRepository: DiaryRepository,
 
     // 設定データを扱うRepository（テーマカラー / 言語 / インストール日）
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+
+    // 月次振り返りAPI呼び出し
+    private val monthlyReflectionService: MonthlyReflectionService = MonthlyReflectionService()
 
 ) : ViewModel() {
+    private val previousMonth: YearMonth = YearMonth.now().minusMonths(1)
+    private val previousMonthInt: Int = DateUtils.run { previousMonth.toInt() }
+    private var requestedMonthlyReflection = false
 
     /*
      * 日付ごとの気分インデックス（0..4）を保持する Map
@@ -92,6 +107,15 @@ class CalendarViewModel(
         null
     )
 
+    val monthlyReflectionCard: StateFlow<MonthlyReflectionCard?> =
+        diaryRepository.getMonthlyReflection(previousMonthInt)
+            .map { reflection -> reflection?.toCard(previousMonth) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                null
+            )
+
     /*
      * 初期化処理
      * DBからすべての気分を取得して Map へ（0..4 以外は旧カラー保存などのため除外）
@@ -108,6 +132,8 @@ class CalendarViewModel(
                     .associate { it.date to it.colorInt }
             }
         }
+
+        ensurePreviousMonthReflection()
     }
 
     /**
@@ -143,6 +169,33 @@ class CalendarViewModel(
         selectedDate.value = date
     }
 
+    private fun ensurePreviousMonthReflection() {
+        if (requestedMonthlyReflection) return
+        requestedMonthlyReflection = true
+
+        viewModelScope.launch {
+            val existing = diaryRepository.findMonthlyReflection(previousMonthInt)
+            if (existing != null) return@launch
+
+            val emotions = diaryRepository.getAllEmotions().first()
+            val payload = MonthlyMoodAnalytics.buildPayload(previousMonth, emotions)
+            if (payload.moodSummary.total() == 0) return@launch
+
+            val prompt = MonthlyReflectionPromptBuilder.buildPrompt(previousMonth, payload)
+            val comment = monthlyReflectionService.requestComment(prompt, payload) ?: return@launch
+
+            diaryRepository.saveMonthlyReflection(
+                MonthlyReflection(
+                    yearMonth = previousMonthInt,
+                    prompt = prompt,
+                    sourceJson = monthlyReflectionService.toJson(payload),
+                    comment = comment,
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
     /*
      * 選択された日付のメッセージ一覧
      *
@@ -163,6 +216,13 @@ class CalendarViewModel(
                 SharingStarted.WhileSubscribed(5000),
                 emptyList()
             )
+
+    private fun MonthlyReflection.toCard(yearMonth: YearMonth): MonthlyReflectionCard {
+        return MonthlyReflectionCard(
+            title = "${yearMonth.year}年${yearMonth.monthValue}月のふりかえり",
+            comment = comment
+        )
+    }
 }
 
 
@@ -181,14 +241,11 @@ class CalendarViewModelFactory(
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-        // アプリケーションコンテキスト取得
-        val context = app.applicationContext
-
         // DiaryRepository生成
         val diaryRepo = com.kom2.motiondiary.data.repository.DiaryRepository(
             app.database.diaryMessageDao(),
-            app.database.dayEmotionDao()
+            app.database.dayEmotionDao(),
+            app.database.monthlyReflectionDao()
         )
 
         // SettingsRepository生成
