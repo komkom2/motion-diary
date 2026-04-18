@@ -1,1 +1,18 @@
+
+# Firebase / Functions
+functions/node_modules/
+functions/.env
+functions/lib/
+
+# Android
+local.properties
+.gradle/
+.idea/
+*.iml
+
+# Build
 /build
+/app/build
+
+# Logs
+*.log
