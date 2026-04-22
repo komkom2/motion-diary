@@ -106,12 +106,16 @@ fun ChatScreen(
      * key = "chat_$date" を使用
      */
     viewModel: ChatViewModel = viewModel(
-        key = "chat_$date",
         viewModelStoreOwner = backStackEntry,
         factory = ChatViewModelFactory(app, backStackEntry.savedStateHandle)
     )
 ) {
     val messages by viewModel.messages.collectAsState()
+
+    // 日付同期
+    LaunchedEffect(date) {
+        viewModel.setDate(date)
+    }
 
 // 長押しでメニュー表示中のメッセージ
     var selectedMessage by remember { mutableStateOf<DiaryMessage?>(null) }
@@ -130,8 +134,10 @@ fun ChatScreen(
 
     Scaffold(
         topBar = {
+            val selectedDate by viewModel.selectedDate.collectAsState()
+
             TopAppBar(
-                title = { Text(DateUtils.formatDateFull(date)) },
+                title = { Text(DateUtils.formatDateFull(selectedDate)) },
                 actions = {
                     IconButton(onClick = onSearchClick) {
                         Icon(Icons.Default.Search, contentDescription = "Search")
@@ -155,10 +161,11 @@ fun ChatScreen(
                 }
         ) {
             Column(Modifier.fillMaxSize()) {
-                LaunchedEffect(messages.size) {
-                    if (messages.isNotEmpty()) {
-                        listState.animateScrollToItem(messages.lastIndex)
-                    }
+                val messages by viewModel.messages.collectAsState()
+                val selectedDate by viewModel.selectedDate.collectAsState()
+
+                LaunchedEffect(date) {
+                    viewModel.setDate(date)
                 }
 
                 LazyColumn(

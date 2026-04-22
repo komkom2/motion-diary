@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 /*
@@ -44,27 +45,48 @@ class ChatViewModel(
      * Navigationの引数から取得
      * 取得できない場合は今日の日付を使用
      */
-    private val date: Int =
+//    private val date: Int =
+//        savedStateHandle.get<Int>("date") ?: DateUtils.todayAsInt()
+    private val _selectedDate = MutableStateFlow(
         savedStateHandle.get<Int>("date") ?: DateUtils.todayAsInt()
+    )
+    val selectedDate: StateFlow<Int> = _selectedDate.asStateFlow()
 
     /*
      * ViewModel初期化ログ
      */
     init {
-        Log.d("ChatVM", "date = $date")
-    }
+        Log.d("ChatVM", "date = ${_selectedDate.value}")    }
 
     /*
      * この日付のメッセージ一覧
      * DBを監視して自動更新
      */
+//    val messages: StateFlow<List<DiaryMessage>> =
+//        diaryRepository.getMessagesByDate(date)
+//            .stateIn(
+//                viewModelScope,
+//                SharingStarted.WhileSubscribed(5000),
+//                emptyList()
+//            )
     val messages: StateFlow<List<DiaryMessage>> =
-        diaryRepository.getMessagesByDate(date)
+        selectedDate
+            .flatMapLatest { date ->
+                diaryRepository.getMessagesByDate(date)
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5000),
                 emptyList()
             )
+
+
+ /*
+ * 日付変更関数
+ */
+    fun setDate(date: Int) {
+        _selectedDate.value = date
+    }
 
     /*
      * 編集対象メッセージ
@@ -94,8 +116,7 @@ class ChatViewModel(
     /*
      * 現在の日付取得
      */
-    fun getDate(): Int = date
-
+    fun getDate(): Int = _selectedDate.value
     /*
      * メッセージ送信
      */
@@ -115,11 +136,11 @@ class ChatViewModel(
              */
             val sortOrder =
                 (list.maxOfOrNull { it.sortOrder } ?: -1) + 1
-
+            val currentDate = _selectedDate.value
             // DBへ保存
             diaryRepository.insertMessage(
                 DiaryMessage(
-                    date = date,
+                    date = currentDate,
                     text = text.trim(),
                     timestamp = System.currentTimeMillis(),
                     sortOrder = sortOrder
@@ -214,7 +235,7 @@ class ChatViewModel(
         viewModelScope.launch {
 
             // 指定日付のメッセージ削除
-            diaryRepository.deleteAllMessagesByDate(date)
+            diaryRepository.deleteAllMessagesByDate(_selectedDate.value)
 
             // ダイアログ閉じる
             _showDeleteAllConfirm.value = false
