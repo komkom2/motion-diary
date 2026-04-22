@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "560865719553",
+    "project_id": "motiondiary-acc28",
+    "storage_bucket": "motiondiary-acc28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:560865719553:android:ab48d52fd148687b871700",
+        "android_client_info": {
+          "package_name": "com.kom2.motiondiary"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBrUcxDI9XL7b8zjCV5ky7fq6kr6rnf570"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

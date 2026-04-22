@@ -27,13 +27,19 @@ class MonthlyReflectionService {
         payload: MonthlyReflectionPayload
     ): String? {
         val client = api ?: return null
-        val response = client.generateMonthlyReflection(
-            MonthlyReflectionRequest(
-                prompt = prompt,
-                payload = payload
+
+        return try {
+            val response = client.generateMonthlyReflection(
+                MonthlyReflectionRequest(
+                    prompt = prompt,
+                    payload = payload
+                )
             )
-        )
-        return response.comment.trim().ifBlank { null }
+            response.comment.trim().ifBlank { null }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
     fun toJson(payload: MonthlyReflectionPayload): String = gson.toJson(payload)

@@ -31,7 +31,7 @@ const apiKey = process.env.OPENAI_API_KEY;
 const openai = apiKey ? new OpenAI({ apiKey }) : null;
 
 export const generateMonthlyReflection = onRequest(
-  { cors: true, region: "asia-northeast1" },
+  { cors: true, region: "asia-northeast1", invoker: "public" },
   async (req, res) => {
     if (req.method !== "POST") {
       res.status(405).json({ error: "Method not allowed" });

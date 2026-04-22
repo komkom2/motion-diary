@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+
+    id("com.google.gms.google-services")
 }
 
 val appName = "MotionDiary"
@@ -23,7 +25,7 @@ android {
         buildConfigField(
             "String",
             "MONTHLY_REFLECTION_BASE_URL",
-            "\"https://YOUR_REGION-YOUR_PROJECT.cloudfunctions.net/\""
+            "\"https://generatemonthlyreflection-iocg5bis3q-an.a.run.app\""
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -134,6 +136,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.gson)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
 
     // ---------- テスト関連 ----------
 
