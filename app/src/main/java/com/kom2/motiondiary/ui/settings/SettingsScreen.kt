@@ -21,11 +21,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,25 +56,45 @@ fun SettingsScreen(
     val currentBackground by viewModel.backgroundMode.collectAsState()
     val currentMainColor by viewModel.mainColor.collectAsState()
     val currentLanguage by viewModel.language.collectAsState()
+    val currentPersona by viewModel.persona.collectAsState(initial = "")
     var showAccentDialog by remember { mutableStateOf(false) }
 
-    val accentColors = listOf(
-        Color(0xFFEF5350), Color(0xFFEC407A), Color(0xFFAB47BC), Color(0xFF7E57C2),
-        Color(0xFF5C6BC0), Color(0xFF42A5F5), Color(0xFF29B6F6), Color(0xFF26C6DA),
-        Color(0xFF26A69A), Color(0xFF66BB6A), Color(0xFF9CCC65), Color(0xFFD4E157),
-        Color(0xFFFFCA28), Color(0xFFFFA726), Color(0xFFFF7043), Color(0xFF8D6E63),
-        Color(0xFFB0BEC5)
+    val lightAccentColors = listOf(
+        Color(0xFFFFCCCC),
+        Color(0xFFFFCCE5),
+        Color(0xFFFFCCFF),
+        Color(0xFFE5CCFF),
+        Color(0xFFCCCCFF),
+        Color(0xFFCCE5FF),
+        Color(0xFFCCFFFF),
+        Color(0xFFCCFFE5),
+        Color(0xFFCCFFCC),
+        Color(0xFFE5FFCC),
+        Color(0xFFFFFFCC),
+        Color(0xFFFBD8B5),
+        Color(0xFFFFE5CC)
+    )
+
+    val darkAccentColors = listOf(
+        Color(0xFF626063),
+        Color(0xFF4E454A),
+        Color(0xFF00947A),
+        Color(0xFF00AFCC),
+        Color(0xFF5A4498),
+        Color(0xFF007199),
+        Color(0xFF004D25),
+        Color(0xFF202F55),
+        Color(0xFF001E43),
+        Color(0xFF00885A),
+        Color(0xFFDA536E),
+        Color(0xFF946C45),
+        Color(0xFFEA5550)
     )
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (lang == AppLanguage.JA) "設定" else "Settings") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
             )
         }
     ) { padding ->
@@ -133,10 +155,38 @@ fun SettingsScreen(
                     )
                 }
             }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(if (lang == AppLanguage.JA) "人物設定" else "Persona")
+
+                OutlinedTextField(
+                    value = (currentPersona ?: ""),
+                    onValueChange = {
+                        viewModel.setPersona(it)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            if (lang == AppLanguage.JA)
+                                "例：ワンピースのサンジ"
+                            else
+                                "e.g. Sanji from One Piece"
+                        )
+                    }
+                )
+            }
         }
     }
 
     if (showAccentDialog) {
+        val accentColors = if ((currentBackground ?: 0) == 0) {
+            lightAccentColors   // 白背景
+        } else {
+            darkAccentColors    // 黒背景
+        }
         AlertDialog(
             onDismissRequest = { showAccentDialog = false },
             title = { Text(if (lang == AppLanguage.JA) "テーマカラー" else "Theme Color") },

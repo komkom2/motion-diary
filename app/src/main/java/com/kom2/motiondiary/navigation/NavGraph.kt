@@ -32,8 +32,6 @@ import com.kom2.motiondiary.util.DateUtils
  */
 
 
-
-
 /*
  * Routes
  *
@@ -57,136 +55,73 @@ object Routes {
     /*
      * 日付付きチャット画面のルート生成
      *
-     * 例:
-     * chat/20240518
+     * 例:chat/20240518
      */
     fun chat(date: Int) = "chat/$date"
 }
 
-
-
-
 @Composable
 fun MotionDiaryNavGraph(
-
-    // 画面遷移を管理するコントローラー
     navController: NavHostController = rememberNavController(),
-
-    // Applicationクラス（DBやDataStoreアクセス用）
     app: MotionDiaryApplication,
-
     modifier: Modifier = Modifier,
-
-    // 検索ボタン押下イベント
     onSearchClick: () -> Unit = {},
-
-    // 言語設定
+    onMemoriesClick: () -> Unit = {},
     languageCode: String = "ja"
 ) {
-    /*
-     * NavHost
-     *
-     * アプリ内の画面遷移を定義する場所
-     */
     NavHost(
         navController = navController,
         modifier = modifier,
-
-        // アプリ起動時の最初の画面
-        startDestination = Routes.CALENDAR
+        startDestination = Routes.chat(DateUtils.todayAsInt())
     ) {
 
+        // CalendarScreen
+        composable(Routes.CALENDAR) {
+            CalendarScreen(
+                onSearchClick = onSearchClick,
+                onMemoriesClick = onMemoriesClick,
+                app = app,
+                languageCode = languageCode,
+                navController = navController
+            )
+        }
 
+        // ChatScreen
+        composable(
+            route = "chat/{date}",
+            arguments = listOf(
+                navArgument("date") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
 
+            val date = backStackEntry.arguments?.getInt("date")
+                ?: DateUtils.todayAsInt()
 
-            /*
-             * CalendarScreen
-             *
-             * カレンダー画面
-             */
-            composable(Routes.CALENDAR) {
+            ChatScreen(
+                date = date,
+                onSearchClick = onSearchClick,
+                app = app,
+                backStackEntry = backStackEntry,
+                languageCode = languageCode
+            )
+        }
 
-                CalendarScreen(
-                    onSearchClick = onSearchClick,
+        // SettingsScreen
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                app = app,
+                languageCode = languageCode
+            )
+        }
 
-                    app = app,
-
-                    languageCode = languageCode
-                )
-            }
-
-
-
-
-            /*
-             * ChatScreen
-             *
-             * 日記を書くチャット画面
-             */
-            composable(
-                route = "chat/{date}",
-
-                arguments = listOf(
-                    navArgument("date") { type = NavType.IntType }
-                )
-            ) { backStackEntry ->
-
-                // Navigation引数から日付取得
-                val date = backStackEntry.arguments?.getInt("date")
-                    ?: DateUtils.todayAsInt()
-
-                ChatScreen(
-                    date = date,
-                    onSearchClick = onSearchClick,
-                    app = app,
-                    backStackEntry = backStackEntry,
-                    languageCode = languageCode
-                )
-            }
-
-
-
-
-            /*
-             * SettingsScreen
-             *
-             * アプリ設定画面
-             */
-            composable(Routes.SETTINGS) {
-
-                SettingsScreen(
-                    // 戻る
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    },
-
-                    app = app,
-
-                    languageCode = languageCode
-                )
-            }
-
-
-
-
-            /*
-             * ColorChangeScreen
-             *
-             * テーマカラー変更画面
-             */
-            composable(Routes.COLOR_CHANGE) {
-
-                ColorChangeScreen(
-
-                    // 戻る
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    },
-
-                    app = app,
-
-                    languageCode = languageCode
-                )
-            }
+        // ColorChangeScreen
+        composable(Routes.COLOR_CHANGE) {
+            ColorChangeScreen(
+                onNavigateBack = { navController.popBackStack() },
+                app = app,
+                languageCode = languageCode
+            )
+        }
     }
 }

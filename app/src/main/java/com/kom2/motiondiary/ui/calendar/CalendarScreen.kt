@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomSheetScaffold
@@ -50,7 +51,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.kom2.motiondiary.MotionDiaryApplication
+import com.kom2.motiondiary.navigation.Routes
 import com.kom2.motiondiary.ui.chat.PastChatContent
 import com.kom2.motiondiary.util.AppLanguage
 import com.kom2.motiondiary.util.DateUtils
@@ -112,8 +115,10 @@ private fun weekDaysFor(language: AppLanguage): List<String> {
 @Composable
 fun CalendarScreen(
     onSearchClick: () -> Unit,
+    onMemoriesClick: () -> Unit,
     app: MotionDiaryApplication,
     languageCode: String,
+    navController: NavController,
     viewModel: CalendarViewModel = viewModel(factory = CalendarViewModelFactory(app))
 ) {
 // 日付ごとの気分インデックス（0..4）
@@ -121,8 +126,6 @@ fun CalendarScreen(
 
 // アプリのメインカラー
     val mainColorInt by viewModel.mainColor.collectAsState()
-
-// Int → Color
     val mainColor = mainColorInt?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
 
 // アプリインストール月
@@ -148,7 +151,6 @@ fun CalendarScreen(
 
     val pastMessages by viewModel.messagesForSelectedDate.collectAsState()
     val datesWithMessages by viewModel.datesWithMessages.collectAsState()
-    val monthlyReflectionCard by viewModel.monthlyReflectionCard.collectAsState()
 
     /*
      * カレンダー下から表示される
@@ -162,7 +164,13 @@ fun CalendarScreen(
                 date = selectedDate,
                 messages = pastMessages,
                 app = app,
-                languageCode = languageCode
+                languageCode = languageCode,
+                onOpenChatClick = { selectedDate ->
+                    scope.launch {
+                        sheetState.bottomSheetState.partialExpand()
+                        navController.navigate(Routes.chat(selectedDate))
+                    }
+                }
             )
         }
     ) {
@@ -171,38 +179,17 @@ fun CalendarScreen(
                 Modifier.fillMaxWidth().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onSearchClick) {
-                    Icon(Icons.Default.Search, contentDescription = "Search")
-                }
-                Text(
-                    if (language == AppLanguage.JA) "カレンダー" else "Calendar",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            monthlyReflectionCard?.let { card ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = card.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = card.comment,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp)
+                    IconButton(onClick = onSearchClick) {
+                        Icon(Icons.Default.Search, contentDescription = "Search")
+                    }
+                    IconButton(onClick = onMemoriesClick) {
+                        Icon(
+                            imageVector = Icons.Default.AutoStories, contentDescription = "Navigate"
                         )
                     }
                 }

@@ -2,15 +2,10 @@ package com.kom2.motiondiary.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val Purple80 = Color(0xFFE8E5E0)
+val PurpleGrey80 = Color(0xFFD9CFF0)
+val Pink80 = Color(0xFFCFE8FF)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
-
-/** Default background when user has not set one (Material light background) */
-val DefaultBackgroundColor = Color(0xFFFFFBFE)
-/** Default main/accent when user has not set one */
-val DefaultMainColor = Purple40
+val Purple40 = Color(0xFFFADADD)
+val PurpleGrey40 = Color(0xFFC7F2E3)
+val Pink40 = Color(0xFFD6ECF3)

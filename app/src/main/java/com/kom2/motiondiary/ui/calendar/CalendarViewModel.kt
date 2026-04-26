@@ -181,7 +181,15 @@ class CalendarViewModel(
             val payload = MonthlyMoodAnalytics.buildPayload(previousMonth, emotions)
             if (payload.moodSummary.total() == 0) return@launch
 
-            val prompt = MonthlyReflectionPromptBuilder.buildPrompt(previousMonth, payload)
+            val persona = settingsRepository.persona.first()
+            val language = settingsRepository.language.first()
+
+            val prompt = MonthlyReflectionPromptBuilder.buildPrompt(
+                previousMonth,
+                payload,
+                persona,
+                language
+            )
             val comment = monthlyReflectionService.requestComment(prompt, payload) ?: return@launch
 
             diaryRepository.saveMonthlyReflection(
@@ -219,7 +227,7 @@ class CalendarViewModel(
 
     private fun MonthlyReflection.toCard(yearMonth: YearMonth): MonthlyReflectionCard {
         return MonthlyReflectionCard(
-            title = "${yearMonth.year}年${yearMonth.monthValue}月のふりかえり",
+            title = "${yearMonth.year}年${yearMonth.monthValue}月",
             comment = comment
         )
     }

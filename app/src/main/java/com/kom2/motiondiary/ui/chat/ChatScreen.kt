@@ -61,6 +61,7 @@ import com.kom2.motiondiary.MotionDiaryApplication
 import com.kom2.motiondiary.data.local.entity.DiaryMessage
 import com.kom2.motiondiary.ui.theme.AppThemeState
 import com.kom2.motiondiary.util.DateUtils
+import com.kom2.motiondiary.util.toAppLanguage
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -193,7 +194,10 @@ fun ChatScreen(
                     }
                 }
 
-                ChatInputBar(onSend = { text -> viewModel.sendMessage(text) })
+                ChatInputBar(
+                    languageCode = languageCode,
+                    onSend = { text -> viewModel.sendMessage(text) }
+                )
             }
         }
     }
@@ -201,6 +205,7 @@ fun ChatScreen(
     editingMessage?.let { msg ->
         EditMessageModal(
             message = msg,
+            languageCode = languageCode,
             onDismiss = { viewModel.clearEdit() },
             onSave = { newText, newTimestamp ->
                 viewModel.updateMessage(msg, newText, newTimestamp)
@@ -312,13 +317,13 @@ fun ChatBubble(
 
             DropdownMenu(
                 expanded = showActionMenu,
-                onDismissRequest = onMenuDismiss
+                onDismissRequest = onMenuDismiss,
+                shape = RoundedCornerShape(14.dp),
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -359,7 +364,10 @@ fun ChatBubble(
  * ・送信ボタン
  */
 @Composable
-private fun ChatInputBar(onSend: (String) -> Unit) {
+private fun ChatInputBar(
+    onSend: (String) -> Unit,
+    languageCode: String
+) {
     var text by remember { mutableStateOf("") }
 
     //val isDark = isSystemInDarkTheme()
@@ -369,6 +377,8 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
     val fieldColor =
         if (isDark) Color.White
         else Color(0xFFF2F2F2)
+
+    val lang = languageCode.toAppLanguage()
 
     Row(
         modifier = Modifier
@@ -380,7 +390,8 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
         TextField(
             value = text,
             onValueChange = { text = it },
-            placeholder = { Text("入力してください") },
+            placeholder = { Text(if (lang == com.kom2.motiondiary.util.AppLanguage.JA)
+                "テキストを入力" else "Write something…") },
             maxLines = 4,
             modifier = Modifier
                 .weight(1f)
@@ -426,34 +437,38 @@ private fun ChatInputBar(onSend: (String) -> Unit) {
 @Composable
 private fun EditMessageModal(
     message: DiaryMessage,
+    languageCode: String,
     onDismiss: () -> Unit,
     onSave: (String, Long) -> Unit
 ) {
     var text by remember(message.id) { mutableStateOf(message.text) }
     var timestampMs by remember(message.id) { mutableLongStateOf(message.timestamp) }
+    // 言語コードをアプリ用のLanguage型に変換
+    val lang = languageCode.toAppLanguage()
 
     AlertDialog(
+
         onDismissRequest = onDismiss,
-        title = { Text("編集") },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("テキスト") },
                     minLines = 2
                 )
             }
         },
         confirmButton = {
             Button(onClick = { onSave(text, timestampMs) }) {
-                Text("保存")
+                Text(if (lang == com.kom2.motiondiary.util.AppLanguage.JA)
+                    "更新" else "update")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("キャンセル")
+                Text(if (lang == com.kom2.motiondiary.util.AppLanguage.JA)
+                    "キャンセル" else "cancel")
             }
         }
     )

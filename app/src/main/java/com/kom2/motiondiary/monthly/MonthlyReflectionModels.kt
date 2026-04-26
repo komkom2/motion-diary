@@ -13,20 +13,20 @@ data class MoodSummary(
         val total = total()
         if (total == 0) {
             return listOf(
-                "blue（悲しい）: 0%",
-                "purple（怒り）: 0%",
-                "pink（普通）: 0%",
-                "orange（ちょっと良い）: 0%",
-                "yellow（すごく良い）: 0%"
+                "sad（悲しい）: 0%",
+                "angry（怒り）: 0%",
+                "normal（普通）: 0%",
+                "content（まあまあ）: 0%",
+                "happy（すごく良い）: 0%"
             )
         }
 
         return listOf(
-            "blue（悲しい）: ${blue * 100 / total}%",
-            "purple（怒り）: ${purple * 100 / total}%",
-            "pink（普通）: ${pink * 100 / total}%",
-            "orange（ちょっと良い）: ${orange * 100 / total}%",
-            "yellow（すごく良い）: ${yellow * 100 / total}%"
+            "sad（悲しい）: ${blue * 100 / total}%",
+            "angry（怒り）: ${purple * 100 / total}%",
+            "normal（普通）: ${pink * 100 / total}%",
+            "content（まあまあ）: ${orange * 100 / total}%",
+            "happy（すごく良い）: ${yellow * 100 / total}%"
         )
     }
 }

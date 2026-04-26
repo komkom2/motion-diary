@@ -6,7 +6,13 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
@@ -26,7 +32,8 @@ fun PastChatContent(
     date: Int,                       // 表示対象の日付（YYYYMMDD）
     messages: List<DiaryMessage>,   // その日のメッセージ一覧
     app: MotionDiaryApplication,    // Application
-    languageCode: String            // 現在の言語コード
+    languageCode: String,            // 現在の言語コード
+    onOpenChatClick: (Int) -> Unit
 ) {
 
     /**
@@ -49,15 +56,21 @@ fun PastChatContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.6f) // 画面高さの60%だけ使用
+            .fillMaxHeight(0.4f) // 画面高さの60%だけ使用
             .padding(16.dp)
     ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { onOpenChatClick(date) }) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open Chat")
+            }
 
-        // 日付タイトル表示
-        Text(
-            text = DateUtils.formatDateFull(date),
-            style = MaterialTheme.typography.titleMedium
-        )
+            Text(
+                text = DateUtils.formatDateFull(date),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

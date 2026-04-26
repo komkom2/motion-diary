@@ -20,6 +20,7 @@ import com.kom2.motiondiary.data.repository.DiaryRepository
 import com.kom2.motiondiary.navigation.MotionDiaryNavGraph
 import com.kom2.motiondiary.navigation.Routes
 import com.kom2.motiondiary.ui.components.BottomNavBar
+import com.kom2.motiondiary.ui.memories.MemoriesModal
 import com.kom2.motiondiary.ui.search.SearchModal
 import com.kom2.motiondiary.ui.theme.MotionDiaryThemeWithSettings
 /*
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
         setContent {
 
             // DataStoreから現在の言語設定を取得
-            val languageCode by app.settingsDataStore.language.collectAsState(initial = "ja")
+            val languageCode by app.settingsDataStore.language.collectAsState(initial = "")
 
             /*
              * アプリ全体のテーマ設定
@@ -70,6 +71,9 @@ class MainActivity : ComponentActivity() {
 
                 // 検索モーダルの表示状態
                 var showSearch by remember { mutableStateOf(false) }
+
+                // 検索モーダルの表示状態
+                var showMemories by remember { mutableStateOf(false) }
 
                 /*
                  * Repository生成
@@ -130,7 +134,7 @@ class MainActivity : ComponentActivity() {
 
                             // 検索ボタンが押されたとき
                             onSearchClick = { showSearch = true },
-
+                            onMemoriesClick = { showMemories = true },
                             languageCode = languageCode
                         )
 
@@ -157,6 +161,20 @@ class MainActivity : ComponentActivity() {
 
                                 // 検索に使うRepository
                                 diaryRepository = diaryRepository
+                            )
+                        }
+
+                        /*
+                         * ふりかえりモーダル
+                         *
+                         * showMemories が true のときだけ表示される
+                         */
+                        if (showMemories) {
+                            MemoriesModal(
+                                // モーダルを閉じる
+                                onDismiss = { showMemories = false },
+                                app = app,
+                                languageCode = languageCode,
                             )
                         }
                     }

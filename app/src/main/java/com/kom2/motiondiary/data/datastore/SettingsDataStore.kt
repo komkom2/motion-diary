@@ -67,6 +67,14 @@ private object Keys {
     val LANGUAGE =
         stringPreferencesKey("language")
 
+
+    /*
+     * 人物像設定
+     *
+     */
+    val PERSONA =
+        stringPreferencesKey("parsona")
+
     /*
      * アプリインストール年月
      *
@@ -116,6 +124,16 @@ class SettingsDataStore(
     val language: Flow<String> =
         context.settingsDataStore.data.map { prefs ->
             prefs[Keys.LANGUAGE] ?: "ja"
+        }
+
+    /*
+  * 言語設定取得
+  *
+  * 未設定の場合はデフォルト設定
+  */
+    val persona: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.PERSONA] ?: "優しくて落ち着く人"
         }
 
     /*
@@ -176,6 +194,16 @@ class SettingsDataStore(
     suspend fun setLanguage(value: String) {
         context.settingsDataStore.edit {
             it[Keys.LANGUAGE] = value
+        }
+    }
+
+
+    /*
+     * 人物像保存
+     */
+    suspend fun setPersona(value: String) {
+        context.settingsDataStore.edit {
+            it[Keys.PERSONA] = value
         }
     }
 }

@@ -84,8 +84,7 @@ fun BottomNavBar(
 
             // 設定画面（カラー変更画面も含む）
             route == Routes.SETTINGS ->
-                currentRoute == Routes.SETTINGS ||
-                        currentRoute == Routes.COLOR_CHANGE
+                currentRoute == Routes.COLOR_CHANGE
 
             else -> false
         }
@@ -101,6 +100,7 @@ fun BottomNavBar(
         items.forEach { item ->
 
             val selected = isSelected(item.route)
+            val todayRoute = Routes.chat(DateUtils.todayAsInt())
 
             NavigationBarItem(
 
@@ -109,33 +109,22 @@ fun BottomNavBar(
                     Icon(item.icon, contentDescription = item.label)
                 },
 
-                // ラベル
-                label = {
-                    Text(item.label)
-                },
-
                 // 選択状態
                 selected = selected,
 
-                // タップ時の画面遷移
                 onClick = {
+                    val targetRoute = if (item.route.startsWith("chat")) {
+                        todayRoute
+                    } else {
+                        item.route
+                    }
 
-                    // 既に選択中なら遷移しない
-                    if (!selected) {
-
-                        navController.navigate(item.route) {
-
-                            // カレンダーをルートとして履歴整理
-                            popUpTo(Routes.CALENDAR) {
-                                saveState = true
-                            }
-
-                            // 同じ画面の多重生成防止
-                            launchSingleTop = true
-
-                            // 画面状態復元
-                            restoreState = true
+                    navController.navigate(targetRoute) {
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
                         }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 },
 
@@ -162,12 +151,8 @@ fun BottomNavBar(
                     // 非選択アイコン色
                     unselectedIconColor =
                         androidx.compose.material3.MaterialTheme
-                            .colorScheme.onSurfaceVariant,
+                            .colorScheme.onSurface,
 
-                    // 非選択テキスト色
-                    unselectedTextColor =
-                        androidx.compose.material3.MaterialTheme
-                            .colorScheme.onSurfaceVariant
                 )
             )
         }

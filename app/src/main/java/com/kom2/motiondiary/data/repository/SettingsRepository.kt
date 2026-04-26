@@ -29,6 +29,12 @@ class SettingsRepository(private val dataStore: SettingsDataStore) {
     val language: Flow<String> = dataStore.language
 
     /**
+     * 人物像設定を取得する Flow
+     *
+     */
+    val persona: Flow<String> = dataStore.persona
+
+    /**
      * アプリをインストールした年月を取得する Flow
      * 例：202403 のような形式
      */
@@ -68,5 +74,14 @@ class SettingsRepository(private val dataStore: SettingsDataStore) {
      */
     suspend fun setLanguage(value: String) {
         dataStore.setLanguage(value)
+    }
+
+    /**
+     * 振り返りコメントの人物像を保存する
+     *
+     * @param value ユーザが設定した人物像
+     */
+    suspend fun setPersona(value: String) {
+        dataStore.setPersona(value)
     }
 }

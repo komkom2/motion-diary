@@ -1,6 +1,7 @@
 package com.kom2.motiondiary.monthly
 
 import com.kom2.motiondiary.data.local.entity.DayEmotion
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,7 +42,12 @@ class MonthlyMoodAnalyticsTest {
             )
         )
 
-        val prompt = MonthlyReflectionPromptBuilder.buildPrompt(YearMonth.of(2026, 4), payload)
+        val prompt = MonthlyReflectionPromptBuilder.buildPrompt(
+            YearMonth.of(2026, 4),
+            payload,
+            "優しくて落ち着いた人",
+            "ja"
+        )
 
         assertTrue(prompt.contains("2026年4月"))
         assertTrue(prompt.contains("blue（悲しい）"))

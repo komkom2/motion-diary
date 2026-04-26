@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kom2.motiondiary.MotionDiaryApplication
 import com.kom2.motiondiary.data.repository.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -69,6 +70,17 @@ class SettingsViewModel(
         )
 
     /*
+     * 人物像設定
+     *
+     */
+    val persona: StateFlow<String?> =
+        settingsRepository.persona.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            null
+        )
+
+    /*
      * 背景モード変更
      */
     fun setBackgroundMode(value: Int) {
@@ -98,6 +110,18 @@ class SettingsViewModel(
 
             // DataStoreへ保存
             settingsRepository.setLanguage(value)
+        }
+    }
+
+//    private val _persona = MutableStateFlow("")
+//    val persona: StateFlow<String> = _persona
+
+    fun setPersona(value: String) {
+        viewModelScope.launch {
+//        _persona.value = value
+
+        // DataStoreへ保存
+        settingsRepository.setPersona(value)
         }
     }
 }
